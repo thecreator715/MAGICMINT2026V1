@@ -1254,8 +1254,12 @@ function floorAt(x,y,feet){
   for(const r of ramps){if(inRect(x,y,r)){const h=rampH(x,y,r);if(h<=feet+.6&&h>best)best=h}}
   return best<-1e8?(window.hillH?window.hillH(x,y):0):best;
 }
+let _wg=null,_wgn=-1;const WGC=32;
+function _wgBuild(){_wg=new Map();_wgn=walls.length;for(const w of walls){const x0=Math.floor((w[0]-1)/WGC),x1=Math.floor((w[2]+1)/WGC),y0=Math.floor((w[1]-1)/WGC),y1=Math.floor((w[3]+1)/WGC);for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){const k=i*4096+j;let a=_wg.get(k);if(!a)_wg.set(k,a=[]);a.push(w)}}}
 function blocked(x,y,feet){
-  for(const w of walls){
+  if(_wgn!==walls.length)_wgBuild();
+  const _a=_wg.get(Math.floor(x/WGC)*4096+Math.floor(y/WGC));
+  if(_a)for(const w of _a){
     if(!(w[5]>feet+.35&&w[4]<feet+1.7))continue;
     const cx=Math.max(w[0],Math.min(x,w[2])),cy=Math.max(w[1],Math.min(y,w[3]));
     const dx=x-cx,dy=y-cy;if(dx*dx+dy*dy<R*R)return true;
@@ -1334,7 +1338,7 @@ const FR_=Math.random,frr=(a,b)=>a+(b-a)*FR_();
 function btEPos(e,o){return o.set(e.x,e.z+1.3,-e.y)}
 function btPPos(o){return o.set(P.x,P.z+1.25,-P.y)}
 function tipPos(o){const w=AV&&AV.wand;if(w&&w.tip&&AV.root.visible){w.tip.getWorldPosition(o);return o}return btPPos(o)}
-function fxRing(p,col,sz,life){const m=new T.Mesh(RG_,new T.MeshBasicMaterial({color:new T.Color(col[0],col[1],col[2]),transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.position.copy(p);m.rotation.x=-Math.PI/2+frr(-.3,.3);m.rotation.z=frr(0,6);scene.add(m);BT.rings.push({m,t:0,L:life,sz})}
+function fxRing(p,col,sz,life){const m=new T.Mesh(RG_,new T.MeshBasicMaterial({color:new T.Color(col[0],col[1],col[2]),transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.position.copy(p);m.rotation.x=-Math.PI/2+frr(-.3,.3);m.rotation.z=frr(0,6);scene.add(m);BT.rings.push({m,t:0,L:life,sz});if(BT.rings.length>36){const o=BT.rings.shift();scene.remove(o.m);o.m.material.dispose()}}
 const RG_=new T.RingGeometry(.82,1,40),SG_=new T.SphereGeometry(.3,14,10),IG_=new T.OctahedronGeometry(.3,0);
 function fxBurst(kind,p,m){m=m||1;try{PLUS4.heavy(kind,p,m)}catch(x){}if(kind>=3&&kind<99){burstN(kind,p,m);return}const S=SPELLS[kind],c1=S.c1,c2=S.c2;if(kind<2)volSphere(kind,p,m*.9);
  const L=PL[1];L.position.copy(p);L.color.setRGB(Math.min(1,c2[0]),Math.min(1,c2[1]),Math.min(1,c2[2]));L.intensity=6*Math.min(2.2,m);
@@ -1383,7 +1387,7 @@ function fireSpell(sp,pw){if(!PLUS.cast(sp))return;pw=pw===undefined?.12:pw;cons
   if(!cand.length){const end=tip.clone().addScaledVector(dir,18);mkBolt(tip,end,0);fxBurst(2,end,M);return}
   cand.forEach(e=>{const to=btEPos(e,new T.Vector3());mkBolt(cur,to,0);const mid=cur.clone().lerp(to,.5);for(let f=0;f<2;f++){rUnit(_uv);mkBolt(mid,mid.clone().addScaledVector(_uv,2.6+FR_()*2),0)}dmgEnemy(e,DM,2,to,M);volSphere(2,to,.5*M);cur=to});BT.flash=.35+.5*pw;BT.shake=Math.max(BT.shake,.15+.3*pw);return}
  if(S.mode==='meteor'){BT.met=BT.met||[];BT.met.push({x:aim.x,y:Math.max(aim.y,P.z),z:aim.z,t:0,dl:.9,dm:DM,M,sp,m:null,r:5.5+pw*3});BT.shake=Math.max(BT.shake,.1);return}
- const mk=(d,v,extra)=>{const m=mkPjMesh(S,S.mode,M*(extra&&extra.ms||1));const pj={k:sp,p:tip.clone(),v:d.clone().multiplyScalar(v),L:3.4,dmg:DM*(extra&&extra.dm||1),m,hit:new Set(),pier:(S.pr||0)+(S.pr?Math.round(pw*2):0),pm:M*(extra&&extra.ms||1),sz:(1+pw*.6)*(S.rad||1.25)/1.25,tgt:(extra&&extra.tg!==undefined?extra.tg:tgt)||null,hm:S.hm||0,gr:0,wb:RV.wb,wf:RV.wf,ph:RV.ph+FR_()*3,tr:RV.tr,t:0};BT.pj.push(pj);return pj};
+ const mk=(d,v,extra)=>{const m=mkPjMesh(S,S.mode,M*(extra&&extra.ms||1));if(BT.pj.length>80){const o=BT.pj.shift();scene.remove(o.m);o.m.material.dispose()}const pj={k:sp,p:tip.clone(),v:d.clone().multiplyScalar(v),L:3.4,dmg:DM*(extra&&extra.dm||1),m,hit:new Set(),pier:(S.pr||0)+(S.pr?Math.round(pw*2):0),pm:M*(extra&&extra.ms||1),sz:(1+pw*.6)*(S.rad||1.25)/1.25,tgt:(extra&&extra.tg!==undefined?extra.tg:tgt)||null,hm:S.hm||0,gr:0,wb:RV.wb,wf:RV.wf,ph:RV.ph+FR_()*3,tr:RV.tr,t:0};BT.pj.push(pj);return pj};
  if(S.mode==='shards'){const n=5+Math.round(pw*4),near=BT.en.filter(e=>!e.dead&&e.d<46);for(let i=0;i<n;i++){const d=dir.clone();rUnit(_uv);d.addScaledVector(_uv,.2+.1*FR_()).normalize();const tg=near.length?near[Math.floor(FR_()*near.length)]:null;const pj=mk(d,S.sp*frr(.8,1.25),{ms:.55,dm:1,tg});pj.wb=frr(.2,1.4);pj.L=2.6}}
  else if(S.mode==='cloud'){const pj=mk(dir,spd);const T0=Math.max(.35,tip.distanceTo(aim)/spd);pj.v.copy(aim).sub(tip).divideScalar(T0);pj.gr=14;pj.v.y+=.5*14*T0;pj.hm=0;pj.wb=0;pj.L=T0+1.2;pj.land=aim.clone()}
  else{const pj=mk(dir,spd);if(S.mode==='void')pj.L=3.2}
@@ -1923,7 +1927,7 @@ function frame(now){
   // perf governor
   frames++;fpsT+=Math.min(1,(now-(frame._r||now))/1000);frame._r=now;
   if(fpsT>1){const f=frames/fpsT;if(DBG)$('#fps').textContent=f.toFixed(0)+' fps · '+curReg;
-    if(f<26){slow++;if(slow>=3&&PR>.7){PR=Math.max(.7,PR-.25);resize();slow=0}}else slow=0;frames=0;fpsT=0}
+    if(f<26){slow++;if(slow>=3){if(PR>.7){PR=Math.max(.7,PR-.25);resize()}else if(aoP&&aoP.enabled)aoP.enabled=false;else if(bloom&&bloom.enabled&&f<14)bloom.enabled=false;slow=0}}else slow=0;frames=0;fpsT=0}
   if($('#map').classList.contains('on'))drawMap();
 }
 const sel=[];
