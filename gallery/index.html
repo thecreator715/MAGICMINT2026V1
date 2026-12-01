@@ -1549,6 +1549,56 @@ function warBolts(dt){for(let i=WAR.pj.length-1;i>=0;i--){const b=WAR.pj[i],p=b.
   const wall=!hit&&(p.y<.1||blocked(p.x,-p.z,Math.max(0,p.y-.3)));
   if(hit||wall||b.l<=0){if(hit||wall){for(let k=0;k<16;k++){const a=Math.random()*6.28,s=3+Math.random()*8;wfx(BPN,p.x,p.y,p.z,Math.cos(a)*s,1+Math.random()*6,Math.sin(a)*s,.6)}
     if(hit)warKnock(hit,b.vx,b.vz,1)}scene.remove(b.m);WAR.pj.splice(i,1)}}}
+/* ===== EXOPLANET: alien horizon panorama + alien vegetation ===== */
+let EXO={on:1,pano:null,veg:null,t:0};window.__exo=EXO;
+function exoPaint(){const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+ let gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,'#2a2f6a');gr.addColorStop(.45,'#c58bb8');gr.addColorStop(.72,'#ffd2a0');gr.addColorStop(1,'#6a5a7a');g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+ let sg=g.createRadialGradient(620,690,10,620,690,520);sg.addColorStop(0,'rgba(255,245,210,1)');sg.addColorStop(.12,'rgba(255,220,160,.8)');sg.addColorStop(1,'rgba(255,190,140,0)');g.fillStyle=sg;g.fillRect(0,0,2048,1024);
+ g.save();g.translate(1500,300);g.rotate(-.35);let pg=g.createRadialGradient(-60,-60,20,0,0,260);pg.addColorStop(0,'#fff4e8');pg.addColorStop(.6,'#d9c2c8');pg.addColorStop(1,'#8a7a9a');g.fillStyle=pg;g.beginPath();g.arc(0,0,230,0,7);g.fill();
+ for(let i=0;i<14;i++){g.strokeStyle=`rgba(255,255,255,${.08+R()*.25})`;g.lineWidth=4+R()*12;g.beginPath();g.ellipse(0,0,330+i*22,70+i*5,0,Math.PI*1.02,Math.PI*1.98+(i%2)*.0);g.stroke();g.beginPath();g.ellipse(0,0,330+i*22,70+i*5,0,-.02,Math.PI*1.0);g.stroke()}g.restore();
+ g.fillStyle='rgba(200,230,255,.9)';g.beginPath();g.arc(900,150,46,0,7);g.fill();
+ for(let k=0;k<3;k++){const y0=820-k*70,col=['rgba(120,80,130,.55)','rgba(90,60,110,.75)','rgba(50,35,70,.95)'][k];g.fillStyle=col;for(let i=0;i<9;i++){const x=R()*2048,w=60+R()*130,h=200+R()*360-k*40;g.beginPath();g.moveTo(x-w,y0);g.bezierCurveTo(x-w*.6,y0-h*.6,x-w*.5,y0-h,x,y0-h);g.bezierCurveTo(x+w*.5,y0-h,x+w*.6,y0-h*.6,x+w,y0);g.fill()}}
+ for(let i=0;i<40;i++){const x=R()*2048,y=780+R()*80;let mg=g.createRadialGradient(x,y,0,x,y,200);mg.addColorStop(0,'rgba(255,235,240,.25)');mg.addColorStop(1,'rgba(255,235,240,0)');g.fillStyle=mg;g.fillRect(x-200,y-200,400,400)}
+ g.fillStyle='#2a2140';g.fillRect(0,880,2048,144);const t=new T.CanvasTexture(c);return t}
+function exoMake(t){t.wrapS=T.MirroredRepeatWrapping;t.repeat.set(4,1);t.encoding=T.sRGBEncoding;t.anisotropy=8;
+ const g=new T.CylinderGeometry(780,780,560,96,1,true);
+ const m=new T.Mesh(g,new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,transparent:true,uniforms:{map:{value:t},rep:{value:4}},
+  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D map;uniform float rep;varying vec2 vU;void main(){float u=vU.x*rep;float f=mod(u,2.);u=f>1.?2.-f:f;vec3 c=texture2D(map,vec2(u,vU.y)).rgb;c=pow(c,vec3(2.2));float a=smoothstep(.0,.12,vU.y)*(1.-smoothstep(.93,1.,vU.y));gl_FragColor=vec4(c*1.05,a);}'}));
+ m.position.y=200;m.renderOrder=-8;m.frustumCulled=false;scene.add(m);EXO.pano=m}
+new T.TextureLoader().load('exo.jpg',exoMake,undefined,()=>exoMake(exoPaint()));
+function exoVeg(){const L=window.__LOTS;if(!L||!L.length)return;const R=(()=>{let s=1337;return()=>(s=(s*16807)%2147483647)/2147483647})();
+ const spots=[];for(const l of L){if(l.hof||l.castle)continue;const n=1+Math.floor(R()*3);for(let i=0;i<n;i++){const side=Math.floor(R()*4),u=R();let x,y;
+  if(side===0){x=l.x0+(l.x1-l.x0)*u;y=l.a-2.2}else if(side===1){x=l.x0+(l.x1-l.x0)*u;y=l.b+2.2}else if(side===2){y=l.a+(l.b-l.a)*u;x=l.x0-2.2}else{y=l.a+(l.b-l.a)*u;x=l.x1+2.2}
+  spots.push([x,y,0])}if(R()<.45&&l.H<260)for(let i=0;i<3;i++)spots.push([l.x0+(l.x1-l.x0)*(.2+R()*.6),l.a+(l.b-l.a)*(.2+R()*.6),l.H])}
+ for(let i=0;i<500&&spots.length<1200;i++){const x=-220+R()*440,y=-280+R()*360;if(!blocked(x,y,.5)&&!blocked(x+1.5,y,.5)&&!blocked(x,y+1.5,.5))spots.push([x,y,0])}
+ const grp=new T.Group();
+ // spiral fern: tube along a curling path
+ class Sp extends T.Curve{getPoint(t){const x0=Math.sin(1.6)*.6;if(t<.6){const k=t/.6;return new T.Vector3(Math.sin(k*1.6)*.6,k*5,0)}const k=(t-.6)/.4,a=k*Math.PI*3,r=1.2*(1-k*.82);return new T.Vector3(x0+1.2-r*Math.cos(a),5+r*Math.sin(a),0)}}
+ const fg=new T.TubeGeometry(new Sp(),60,.13,6,false);
+ const fm=new T.MeshStandardMaterial({color:0x1d3a33,roughness:.5,metalness:.1,emissive:0x0c2a3a,emissiveIntensity:.6});
+ // parasol mushroom: stem + 3 stacked caps
+ const cap=new T.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2.6);cap.scale(1,.35,1);
+ const stem=new T.CylinderGeometry(.18,.28,1,8);stem.translate(0,.5,0);
+ const sm=new T.MeshStandardMaterial({color:0x6a5a7e,roughness:.6});
+ const cms=[0xb04aff,0xff5a8a,0x3ad8ff,0xffa040].map(c=>new T.MeshStandardMaterial({color:c,roughness:.35,metalness:.15,emissive:c,emissiveIntensity:.28,side:T.DoubleSide}));
+ const nF=spots.length,M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),V=new T.Vector3(),Y=new T.Vector3(0,1,0);
+ const fern=new T.InstancedMesh(fg,fm,nF*2),st=new T.InstancedMesh(stem,sm,nF),caps=cms.map(m=>new T.InstancedMesh(cap,m,nF*3));const cc=[0,0,0,0];let fi=0;
+ const sporeP=[];
+ spots.forEach((p,i)=>{const [x,y,z]=p;
+  if(R()<.55){for(let k=0;k<2;k++){const s=.6+R()*.9;Q.setFromAxisAngle(Y,R()*6.28);M.compose(V.set(x+(R()-.5)*1.5,z,-(y+(R()-.5)*1.5)),Q,S.set(s,s,s));fern.setMatrixAt(fi++,M);for(let q=0;q<3;q++)sporeP.push(x+(R()-.5)*3,z+4+R()*3*s,-(y+(R()-.5)*3))}}
+  else{const h=3+R()*7,ci=Math.floor(R()*4);Q.identity();M.compose(V.set(x,z,-y),Q,S.set(1,h,1));st.setMatrixAt(i,M);
+   for(let q=0;q<3;q++){const r=(1.6+R()*1.6)*(1-q*.25);M.compose(V.set(x,z+h*(.55+q*.22),-y),Q,S.set(r,r,r));caps[ci].setMatrixAt(cc[ci]++,M)}
+   for(let q=0;q<2;q++)sporeP.push(x+(R()-.5)*4,z+h+R()*2,-(y+(R()-.5)*4))}});
+ fern.count=fi;caps.forEach((c,i)=>c.count=cc[i]);
+ [fern,st,...caps].forEach(o=>{o.frustumCulled=false;grp.add(o)});
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sporeP,3));
+ const spm=new T.PointsMaterial({color:0x9ff6ff,size:.35,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false});
+ const sp=new T.Points(sg,spm);sp.frustumCulled=false;grp.add(sp);EXO.spores=sp;
+ scene.add(grp);EXO.veg=grp}
+function exoTick(dt){if(!EXO.veg&&window.__LOTS&&window.__LOTS.length)exoVeg();const ext=curReg==='EXT',on=ext&&GFX.exo!==0;
+ if(EXO.pano){EXO.pano.visible=on;EXO.pano.position.set(camera.position.x,200,camera.position.z)}if(EXO.veg)EXO.veg.visible=on;
+ if(EXO.spores){EXO.t+=dt;EXO.spores.material.opacity=.55+Math.sin(EXO.t*1.7)*.3;EXO.spores.position.y=Math.sin(EXO.t*.6)*.4}}
 function battleTick(dt,t){if(BT.stop>0){BT.stop-=dt;dt*=.12}
  if(BT.on){const iv=1/Math.max(dt,.004);for(const e of BT.en){if(e.lx!==undefined){e.vx=e.vx*.7+(e.x-e.lx)*iv*.3;e.vy=e.vy*.7+(e.y-e.ly)*iv*.3}e.lx=e.x;e.ly=e.y}
   if(BT.tg&&!BT.tg.dead&&(BT.charging||(BT.castT>=0&&BT.castT<.45))){const tp=btEPos(BT.tg,_bv),dx=tp.x-P.x,dz=tp.z+P.y,hd=Math.hypot(dx,dz)||1,wy=Math.atan2(-dx,-dz),wp=Math.atan2(tp.y-(P.z+1.5),hd);let dd=wy-P.yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));P.yaw+=dd*Math.min(1,dt*7);P.pitch+=(Math.max(-1.2,Math.min(1.2,wp))-P.pitch)*Math.min(1,dt*7)}
@@ -1962,7 +2012,7 @@ function frame(now){
   }
   if(burst){burst.t+=dt;const a=burst.pts.geometry.attributes.position;for(let i=0;i<burst.vel.length;i++){const v=burst.vel[i];a.array[i*3]+=v[0]*dt*.9;a.array[i*3+1]+=(v[1]-burst.t*.4)*dt*.9;a.array[i*3+2]+=v[2]*dt*.9}a.needsUpdate=true;burst.pts.material.opacity=Math.max(0,1-burst.t/1.4);if(burst.t>1.4){camera.remove(burst.pts);burst.pts.geometry.dispose();burst=null}}
   // render
-  bloom.strength=(.15+glow*.24)*GFX.bloom;bloom.threshold=.9-glow*.1;bloom.radius=.46;worldTick(dt,tAcc);battleTick(dt,tAcc);warBolts(dt);botTick(dt);finalP.uniforms.time.value=tAcc%10;moonTick();depthPass();composer.render();
+  bloom.strength=(.15+glow*.24)*GFX.bloom;bloom.threshold=.9-glow*.1;bloom.radius=.46;worldTick(dt,tAcc);exoTick(dt);battleTick(dt,tAcc);warBolts(dt);botTick(dt);finalP.uniforms.time.value=tAcc%10;moonTick();depthPass();composer.render();
   // perf governor
   frames++;fpsT+=Math.min(1,(now-(frame._r||now))/1000);frame._r=now;
   if(fpsT>1){const f=frames/fpsT;if(DBG)$('#fps').textContent=f.toFixed(0)+' fps · '+curReg;
