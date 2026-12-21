@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
-<script src="https://unpkg.com/xrpl@4.2.0/build/xrpl-latest-min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xrpl@4.2.0/build/xrpl-latest-min.js"></script>
 <style>
 :root{color-scheme:dark;--g:#3dff4a;--bg:#030603}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:#eef5ee;font:15px/1.45 Manrope,system-ui,sans-serif;min-height:100%}
@@ -75,7 +75,18 @@ html,body{overflow-x:hidden;max-width:100vw}main{width:100%;max-width:100%;margi
 .an-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
 .an-k{background:linear-gradient(160deg,rgba(18,34,20,.92),rgba(6,12,7,.96));border:1px solid rgba(61,255,74,.22);border-radius:16px;padding:12px 14px}.an-k span{display:block;font-size:12px;color:#9fb7a2}.an-k b{display:block;font:800 20px Manrope;margin-top:2px}.an-k em{font-style:normal;font-size:11.5px;color:#7dffa0}
 .an-hist{display:flex;gap:8px;align-items:flex-end;height:180px;padding-top:10px}.an-hist div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.an-hist i{display:block;width:100%;min-height:2px;background:linear-gradient(180deg,#3dff4a,#1a7a24);border-radius:8px 8px 3px 3px}.an-hist b{font-size:12px}.an-hist span{font-size:10.5px;color:#9fb7a2;white-space:nowrap}
-.sitebk{display:inline-flex;align-items:center;padding:9px 16px;border-radius:99px;border:1px solid rgba(61,255,74,.35);color:#7dffa0;text-decoration:none;font:700 13px Manrope;margin-right:6px}.sitebk:hover{background:rgba(61,255,74,.1)}</style></head><body>
+.sitebk{display:inline-flex;align-items:center;padding:9px 16px;border-radius:99px;border:1px solid rgba(61,255,74,.35);color:#7dffa0;text-decoration:none;font:700 13px Manrope;margin-right:6px}.sitebk:hover{background:rgba(61,255,74,.1)}
+@media(max-width:700px){
+.top{flex-wrap:wrap;gap:8px;padding:10px 12px!important}.logo{font-size:18px!important}.tabs{width:100%;margin:0!important;overflow-x:auto;scrollbar-width:none}.tabs button,.tabs a{flex:0 0 auto;padding:10px 14px!important;white-space:nowrap}
+main{padding:0 10px!important}.nf h1,.w h1{font-size:28px!important}.nf .sub,.w .sub{font-size:13px!important}
+.nf .grid,.nf .os-g-l,.nf .os-g-m,.nf .os-g-s{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.nf .cols{grid-template-columns:1fr!important}.nf .stats,.nf .an-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.nf .os-items,.nf .os-split,.nf .det,.nf .tools,.nf .add,.w .row2{grid-template-columns:minmax(0,1fr)!important}
+.nf table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.nf td,.nf th{white-space:nowrap}
+.os-hart{display:none!important}.os-hin{padding:20px 16px 34px!important}.os-hl{min-width:0!important}.os-hstats{gap:16px!important}.os-dots{left:16px!important}
+input,select,textarea{font-size:16px!important}.w .box,.nf .box{padding:14px!important}.w .bal{font-size:32px!important}
+}
+</style></head><body>
 <div class="top"><div class="logo"><b>MAGIC</b>MINT <span style="font-size:12px;letter-spacing:.3em;color:#86a58a">XRPL</span></div><span id="net">● connecting…</span>
 <div class="tabs"><a class="sitebk" id="sitebk" href="https://thecreator715.github.io/MAGICMINT2026V1/" target="_blank" rel="noopener">← MagicMint site</a><script>if(/github\.io$/.test(location.hostname)){const a=document.getElementById("sitebk");a.href="../";a.target="_self"}if(/[?&]embed=1/.test(location.search)){const a=document.getElementById("sitebk");if(a)a.style.display="none"}</script><button data-t="nft" class="on">NFT Collections</button><button data-t="my">My NFTs</button><button data-t="wal">Wallet</button></div></div>
 <main><div id="vNft"></div><div id="vMy" class="w" hidden></div><div id="vWal" class="w" hidden></div></main>
@@ -470,16 +481,16 @@ x14buy(n){const x=n.x14,bk=NF.C.book[n.nft_id],best=bk.list.slice().sort((a,b)=>
  confirmBox('BUY NFT',[['NFT',id.slice(0,12)+'…'+id.slice(-8)],['Price',fmt(+best.amount/1e6)+' XRP'],['Seller',best.owner],['From',W.classicAddress]],()=>submit({TransactionType:'NFTokenAcceptOffer',NFTokenSellOffer:best.nft_offer_index},'Buy NFT').then(ok=>{if(ok){delete NF.C.offers[id];NF.draw()}}))}};
 function draw(){const v=$('#vWal');if(!v)return;let h='<h1>Wallet</h1><p class="sub">XRPL mainnet wallet. Your seed stays on this device only and signs transactions locally.</p>';
  if(busy)h+=`<div class="box">⏳ ${E(busy)}</div>`;
- if(!W){h+=`<div class="row2"><div class="box"><div class="sec">CREATE NEW WALLET</div><p class="muted">Generates a new XRPL account. Write the seed down — anyone with it controls the funds. Activate it by sending at least 1 XRP to the address.</p><button class="btn" data-w="gen">Generate wallet</button></div>
- <div class="box"><div class="sec">IMPORT SEED</div><input id="wSeed" placeholder="Family seed (s…)" autocomplete="off" spellcheck="false"><div style="margin-top:12px"><button class="btn" data-w="imp">Import</button></div></div></div>`}
+ if(!W){h+=`<div class="row2"><div class="box"><div class="sec">CREATE NEW WALLET</div><p class="muted">Generates a new XRPL account. Write the seed down — anyone with it controls the funds. Activate it by sending at least 1 XRP to the address.</p><button class="btn" data-mmw="gen">Generate wallet</button></div>
+ <div class="box"><div class="sec">IMPORT SEED</div><input id="wSeed" placeholder="Family seed (s…)" autocomplete="off" spellcheck="false"><div style="margin-top:12px"><button class="btn" data-mmw="imp">Import</button></div></div></div>`}
  else{h+=`<div class="box"><div class="sec">ACCOUNT</div><div class="mono" style="font-size:15px">${E(W.classicAddress)}</div>
   ${info&&info.inactive?`<div class="muted" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(61,255,74,.08)">This address isn't activated yet. Send at least 1 XRP to <span class="mono">${E(W.classicAddress)}</span> to activate it on mainnet.</div>`:''}
   <div class="bal" style="margin-top:12px">${info&&info.bal!=null?fmt(info.bal)+' XRP':'—'}</div><div class="muted">${info&&info.own!=null?'Owner objects: '+info.own+' · reserve '+fmt(1+0.2*info.own)+' XRP':''}${info&&info.err?E(info.err):''}</div>
-  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="pill" data-w="ref">↻ Refresh</button><button class="pill" data-w="copy">Copy address</button><button class="pill" data-w="seed">Show seed</button><a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://xrpscan.com/account/${E(W.classicAddress)}">XRPScan ↗</a><button class="pill" data-w="out" style="border-color:#ff6a3d;color:#ff9a7a">Remove from device</button></div></div>
-  <div class="row2"><div class="box"><div class="sec">SEND XRP</div><input id="wTo" placeholder="Destination r…"><input id="wAmt" placeholder="Amount XRP" style="margin-top:10px"><input id="wTag" placeholder="Destination tag (optional)" style="margin-top:10px"><div style="margin-top:12px"><button class="btn" data-w="send">Send</button></div></div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="pill" data-mmw="ref">↻ Refresh</button><button class="pill" data-mmw="copy">Copy address</button><button class="pill" data-mmw="seed">Show seed</button><a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://xrpscan.com/account/${E(W.classicAddress)}">XRPScan ↗</a><button class="pill" data-mmw="out" style="border-color:#ff6a3d;color:#ff9a7a">Remove from device</button></div></div>
+  <div class="row2"><div class="box"><div class="sec">SEND XRP</div><input id="wTo" placeholder="Destination r…"><input id="wAmt" placeholder="Amount XRP" style="margin-top:10px"><input id="wTag" placeholder="Destination tag (optional)" style="margin-top:10px"><div style="margin-top:12px"><button class="btn" data-mmw="send">Send</button></div></div>
   <div class="box"><div class="sec">MY MAGICMINT NFTS (${nfts.length})</div><div class="grid">${nfts.slice(0,60).map(n=>{const m=NF.C.meta[n.NFTokenID]||{};return `<div><i style="background-image:url('${E(m.image||'')}')"></i><span>#${E(n.nft_serial)} · taxon ${E(n.NFTokenTaxon)}</span></div>`}).join('')||'<span class="muted">No NFTs in this wallet yet.</span>'}</div></div></div>`}
  v.innerHTML=h}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-mmw]');if(!b)return;const a=b.dataset.mmw;
  if(a==='gen'){W=xrpl.Wallet.generate();save(W.seed);confirmBox('SAVE YOUR SEED',[['Address',W.classicAddress],['Seed',W.seed]],()=>{});refresh()}
  else if(a==='imp'){const s=($('#wSeed').value||'').trim();try{W=xrpl.Wallet.fromSeed(s);save(s);refresh()}catch(x){toast('That seed is not valid')}}
  else if(a==='ref')refresh();else if(a==='copy'){navigator.clipboard&&navigator.clipboard.writeText(W.classicAddress);toast('Address copied')}
@@ -546,8 +557,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-my]');if(!
  else if(a==='conv'){const x=find();if(x)myConvert(x)}
  else if(a==='byid'){const q=myQ.trim().toLowerCase(),x=myList().find(x=>x.t&&(x.t.cur.toLowerCase()===q||x.t.curHex.toLowerCase()===q));if(x)myConvert(x);else toast('This wallet does not hold an XLS-14d NFT with that ID')}});
 setInterval(myDraw,1500);
-function show(t){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#vNft').hidden=t!=='nft';$('#vWal').hidden=t!=='wal';$('#vMy').hidden=t!=='my';if(t==='my'){myHtml='';myDraw()}if(t==='wal'){draw();if(W&&!info)refresh()}}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){document.querySelectorAll('.tabs button[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#vNft').hidden=t!=='nft';$('#vWal').hidden=t!=='wal';$('#vMy').hidden=t!=='my';if(t==='my'){myHtml='';myDraw()}if(t==='wal'){draw();if(W&&!info)refresh()}}
+document.querySelectorAll('.tabs button[data-t]').forEach(b=>b.onclick=()=>show(b.dataset.t));
 load();
 NF.mount($('#vNft'));
 setInterval(()=>{const n=NF.net;$('#net').textContent=n==='direct'?'● XRPL mainnet':n==='curl'?'● XRPL mainnet (desktop)':n==='relay'?'● XRPL via relay':n==='none'?'● offline — allow access':'● connecting…';$('#net').style.color=n&&n!=='none'?'#3dff4a':'#ff9a7a'},800);
