@@ -2778,7 +2778,7 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sh=a=>a?a.slice(0,6)+'…'+a.slice(-6):'—';const hex2s=h=>{try{return decodeURIComponent(h.replace(/(..)/g,'%$1'))}catch(e){return ''}};
 const drops=v=>typeof v==='string'?(+v/1e6):null;const fmt=n=>n==null?'—':(+n).toLocaleString(undefined,{maximumFractionDigits:2});
-const img=u=>u?(/^data:/.test(u)?u:(IMGC[u]||API+'/img?u='+encodeURIComponent(u))):'';
+const img=u=>u?(/^data:/.test(u)?u:(IMGC[u]||(/^https:/.test(u)?u:'https://ipfs.io/ipfs/'+u.replace(/^ipfs:\/\/(ipfs\/)?/,'')))):'';
 // ---- data layer ----
 const C={issuers:[],nfts:{},offers:{},meta:{},usd:null,scan:{}};
 function loadCfg(){let x=[];try{x=JSON.parse(localStorage.getItem('mm_nft_issuers')||'[]')}catch(e){}C.extra=x.filter(i=>!CAT.some(c=>c.iss===i));C.issuers=[...new Set(CAT.map(c=>c.iss).concat(C.extra))]}
@@ -2791,15 +2791,16 @@ async function viaCurl(url,body){if(!desk||!desk.childProcess)throw new Error('n
 async function detect(){if(net)return net;const ping={method:'server_info',params:[{}]};
  try{await Promise.any(NODES.slice(0,3).map(u=>viaFetch(u,ping)));return net='direct'}catch(e){}
  try{await viaFetch(API+'/xrpl',{method:'nft_info',params:[{nft_id:'0'.repeat(64)}]});return net='relay'}catch(e){}
- if(desk&&desk.childProcess){try{await viaCurl(NODES[0],ping);return net='curl'}catch(e){}}
+ if(desk&&desk.childProcess){try{const st=await desk.permissions.state('full-access');if(st==='granted'){await viaCurl(NODES[0],ping);return net='curl'}V.needPerm=1}catch(e){V.needPerm=1}}
  return net='none'}
-async function rpc(method,p){await detect();if(net==='none'){net=null;throw new Error(desk&&desk.install?'This browser blocks the XRP Ledger. Install the site as a desktop app (button below) or open it in the Claude desktop app, then press Refresh.':'This browser blocks the XRP Ledger. Open the site in the Claude desktop app and install it, then press Refresh.')}
+async function askAccess(){if(!desk||!desk.permissions)return;try{await desk.permissions.request('full-access')}catch(e){try{await desk.permissions.request(['full-access'])}catch(x){}}V.needPerm=0;net=null;C.nfts={};refresh()}
+async function rpc(method,p){await detect();if(net==='none'){net=null;throw new Error(desk&&desk.install?'This view blocks the XRP Ledger. In the desktop app press Allow XRPL access; elsewhere install the site as a desktop app.':'This browser blocks the XRP Ledger. Open the site in the Claude desktop app and install it, then press Refresh.')}
  const body={method,params:[Object.assign({api_version:1},p)]};const errs=[];
  const urls=net==='relay'?[API+'/xrpl']:NODES;
  for(const u of urls){try{const j=net==='curl'?await viaCurl(u,body):await viaFetch(u,body);const r=j.result||j;if(r.status==='error'&&!/actNotFound|objectNotFound/.test(r.error)){errs.push(r.error_message||r.error);continue}return r}catch(e){errs.push(e.message)}}
  throw new Error([...new Set(errs)].slice(0,3).join(' | '))}
 const IMGC={};async function imgData(u){if(IMGC[u])return IMGC[u];if(!desk||!desk.childProcess)return null;const g=/^ipfs:\/\//.test(u)?'https://ipfs.io/ipfs/'+u.slice(7).replace(/^ipfs\//,''):u;
- try{const r=await desk.childProcess.exec(`curl -sSL -m 25 "${g.replace(/"/g,'')}" | base64`,{timeout:30000});if(r.code===0&&r.stdout.length>100)return IMGC[u]='data:image/png;base64,'+r.stdout.replace(/\s/g,'')}catch(e){}return null}
+ try{const r=await desk.childProcess.exec(`curl -sSL -m 25 "${g.replace(/"/g,'')}" | base64`,{timeout:30000});if(r.code===0&&r.stdout.length>100){const b=r.stdout.replace(/\s/g,''),t=b.startsWith('/9j')?'image/jpeg':b.startsWith('R0lG')?'image/gif':b.startsWith('UklG')?'image/webp':b.startsWith('PHN2')||b.startsWith('PD94')?'image/svg+xml':'image/png';return IMGC[u]='data:'+t+';base64,'+b}}catch(e){}return null}
 async function metaFetch(uri){const g=/^ipfs:\/\//.test(uri)?'https://ipfs.io/ipfs/'+uri.slice(7).replace(/^ipfs\//,''):uri;
  for(const u of [g,API+'/meta?u='+encodeURIComponent(uri)]){try{const r=await fetch(u);if(r.ok)return r}catch(e){}}
  if(desk&&desk.childProcess){const r=await desk.childProcess.exec(`curl -sSL -m 25 "${g.replace(/"/g,'')}"`,{timeout:30000});if(r.code===0)return new Response(r.stdout,{headers:{'Content-Type':/^\s*[{[]/.test(r.stdout)?'application/json':'image/*'}})}
@@ -2829,7 +2830,7 @@ async function refresh(){V.busy='Reading the XRP Ledger…';V.err='';draw();C.of
 let tt=0;function tick(){if(tt)return;tt=setTimeout(()=>{tt=0;draw()},350)}
 function head(){return `<div class="hd"><div><h1>NFT Collections</h1><p class="sub">Browse and buy MagicMint collections from the XRP Ledger</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="pill" target="_blank" rel="noopener" href="${MASTER}">V1–V7 master list ↗</a><button class="pill" data-a="refresh">↻ Refresh</button></div></div>`}
 function draw(){if(!root||!document.body.contains(root))return;let h='<div class="bg"></div>'+head();
- if(V.busy)h+=`<div class="note">⏳ ${E(V.busy)}</div>`;if(net&&net!=='none')h+=`<div class="muted" style="margin:-6px 0 12px">● Connected to XRPL mainnet via ${net==='direct'?'public nodes':net==='relay'?'MagicMint relay':'the desktop app'}</div>`;if(V.err&&desk&&desk.install)h+=`<div style="margin:0 0 14px"><button class="btn" data-a="install">Install as desktop app</button></div>`;if(V.err)h+=`<div class="note" style="border-color:#ff6a3d">XRPL error: ${E(V.err)}</div>`;
+ if(V.busy)h+=`<div class="note">⏳ ${E(V.busy)}</div>`;if(net&&net!=='none')h+=`<div class="muted" style="margin:-6px 0 12px">● Connected to XRPL mainnet via ${net==='direct'?'public nodes':net==='relay'?'MagicMint relay':'the desktop app'}</div>`;if(V.needPerm&&desk&&desk.childProcess)h+=`<div style="margin:0 0 14px"><button class="btn" data-a="perm">Allow XRPL access</button> <span class="muted">One-time permission so the app can read the ledger and NFT images, like the GRASS & RESIN wallet.</span></div>`;else if(V.err&&desk&&desk.install)h+=`<div style="margin:0 0 14px"><button class="btn" data-a="install">Install as desktop app</button></div>`;if(V.err)h+=`<div class="note" style="border-color:#ff6a3d">XRPL error: ${E(V.err)}</div>`;
  if(V.n)h+=detail();else if(V.c)h+=collView();else h+=listView();
  const y=scrollY;root.innerHTML=h;root.querySelectorAll('input[data-k]').forEach(i=>{if(i.dataset.k===V.focus){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})}
 function listView(){const cs=collections();let h='';
@@ -2872,7 +2873,7 @@ function detail(){const c=curColl();const n=c&&c.items.find(x=>x.nft_id===V.n);i
  h+=`<div class="box"><div class="sec">SELL OFFERS (${o?o.list.length:'…'})</div>${o?(o.list.map(x=>`<div class="row"><span class="mono">${E(sh(x.owner))}</span><b>${fmt(+x.amount/1e6)} XRP</b></div>`).join('')||'<span class="muted">No open sell offers.</span>'):'<span class="muted">Loading…</span>'}</div>`;
  return h+'</div></div>'}
 document.addEventListener('click',e=>{if(!root||!root.contains(e.target))return;const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
- if(a==='refresh'){C.nfts={};net=null;V.err='';refresh()}else if(a==='install'){try{desk.install.state().then(s=>s==='installed'&&desk.install.open?desk.install.open():desk.install.request())}catch(e){}}
+ if(a==='refresh'){C.nfts={};net=null;V.err='';refresh()}else if(a==='perm'){askAccess()}else if(a==='install'){try{desk.install.state().then(s=>s==='installed'&&desk.install.open?desk.install.open():desk.install.request())}catch(e){}}
  else if(a==='add'){const v=(root.querySelector('#nfIss').value||'').trim();if(/^r[1-9A-HJ-NP-Za-km-z]{24,34}$/.test(v)&&!C.issuers.includes(v)){C.issuers.push(v);(C.extra=C.extra||[]).push(v);saveCfg();refresh()}else{V.err='That is not a valid XRPL address.';draw();V.err=''}}
  else if(a==='rm'){C.extra=(C.extra||[]).filter(x=>x!==b.dataset.i);C.issuers=C.issuers.filter(x=>x!==b.dataset.i);saveCfg();draw()}
  else if(a==='coll'){V.c=+b.dataset.i+1;V.shown=24;V.q='';scrollTo(0,0);draw()}else if(a==='back'){V.c=null;draw()}
