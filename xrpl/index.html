@@ -167,17 +167,17 @@ async function race(list,full){list=list.slice().sort((a,b)=>(GWB&&b.startsWith(
  const run=async u=>{if(done)return;const c=new AbortController();ctl.push(c);const to=setTimeout(()=>c.abort(),net==='curl'?80000:30000);
   try{const b=await b64(u,c.signal,full);if(b&&usable(b)){note(u);fin(true,b)}else if(b){const t=txt64(b.slice(0,6000));if(/Index of \/ipfs\//i.test(t)){const full=txt64(b),links=[...full.matchAll(/href="([^"?#]+)"/g)].map(m=>m[1]).filter(x=>!/^\.\.?\/?$|^\/ipfs\/?$|^https?:|^\/$/i.test(x)&&!x.endsWith('/'));const pick=links.find(x=>/\.(png|jpe?g|gif|webp|svg|avif|json)$/i.test(x))||links[0];if(pick){try{const b2=await b64(u.replace(/\/?$/,'/')+pick.replace(/^.*\//,''),c.signal);if(b2&&usable(b2)){note(u);fin(true,b2)}}catch(e){}}}}}catch(e){}
   clearTimeout(to);if(!done){launch();if(--pending<=0)fin(false,new Error('all gateways failed'))}};
- if(!list.length)return fin(false,new Error('no url'));list.forEach((u,i)=>timers.push(setTimeout(launch,i*(net==='curl'?4000:900))))})}
+ if(!list.length)return fin(false,new Error('no url'));list.forEach((u,i)=>timers.push(setTimeout(launch,i*(net==='curl'?2500:700))))})}
 const KV={};function kvOpen(){return KV.db||(KV.db=new Promise(r=>{try{const q=indexedDB.open('mmnft',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}}))}
 async function kvGet(k){try{const d=await kvOpen();if(!d)return null;return await new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function kvSet(k,v){try{const d=await kvOpen();if(d)d.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
 function thumb(src,max){return new Promise(r=>{const im=new Image();im.onload=()=>{try{const s=Math.min(1,max/Math.max(im.width,im.height,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.82))}catch(e){r(null)}};im.onerror=()=>r(null);im.src=src})}
 const BIGFL={},IMGC={},BIG={},IQ=[],IFL={},IFAIL={};let IRUN=0;
 function qImg(u,pri){if(!u||IMGC[u]||IFL[u]||(IFAIL[u]&&Date.now()-IFAIL[u]<60000))return;IFL[u]=1;kvGet('th:'+u).then(c=>{if(c){IMGC[u]=c;delete IFL[u];tick();return}const job=async()=>{const t=await imgData(u);delete IFL[u];if(!t)IFAIL[u]=Date.now();tick()};pri?IQ.unshift(job):IQ.push(job);pump()})}
-function pump(){while(IRUN<(net==='curl'?6:8)&&IQ.length){IRUN++;IQ.shift()().finally(()=>{IRUN--;pump()})}}
-async function imgData(u,big){if(!u)return null;if(/^data:image\//i.test(u))return IMGC[u]=u;if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];
+function pump(){while(IRUN<(net==='curl'?10:12)&&IQ.length){IRUN++;IQ.shift()().finally(()=>{IRUN--;pump()})}}
+async function imgData(u,big){if(!u)return null;if(/^data:image\//i.test(u))return IMGC[u]=u;if(big&&BIG[u])return BIG[u];if(big){const cb=await kvGet('big:'+u);if(cb)return BIG[u]=cb}if(!big&&IMGC[u])return IMGC[u];
  if(!big){const c=await kvGet('th:'+u);if(c)return IMGC[u]=c}
- try{const b=await race(cands(u),big);const t=sniff(b);if(!t||t==='video')return null;const full='data:'+t+';base64,'+b;if(big)return BIG[u]=full;const th=await thumb(full,640);if(th){IMGC[u]=th;kvSet('th:'+u,th)}return th}catch(e){return null}}
+ try{const b=await race(cands(u),big);const t=sniff(b);if(!t||t==='video')return null;const full='data:'+t+';base64,'+b;if(big){if(full.length<6000000)kvSet('big:'+u,full);return BIG[u]=full}const th=await thumb(full,640);if(th){IMGC[u]=th;kvSet('th:'+u,th)}return th}catch(e){return null}}
 async function imgDataOld(u){if(IMGC[u])return IMGC[u];if(!desk||!desk.childProcess)return null;const g=/^ipfs:\/\//.test(u)?'https://ipfs.io/ipfs/'+u.slice(7).replace(/^ipfs\//,''):u;
  try{const r=await desk.childProcess.exec(`curl -sSL -m 25 "${g.replace(/"/g,'')}" | base64`,{timeout:30000});if(r.code===0&&r.stdout.length>100){const b=r.stdout.replace(/\s/g,''),t=b.startsWith('/9j')?'image/jpeg':b.startsWith('R0lG')?'image/gif':b.startsWith('UklG')?'image/webp':b.startsWith('PHN2')||b.startsWith('PD94')?'image/svg+xml':'image/png';return IMGC[u]='data:'+t+';base64,'+b}}catch(e){}return null}
 async function metaFetch(uri){const ck=await kvGet('m:'+uri);if(ck==='__img')return new Response('',{headers:{'Content-Type':'image/*'}});if(ck)return new Response(ck,{headers:{'Content-Type':'application/json'}});
@@ -239,8 +239,16 @@ async function loadX14(iss){let dom='';try{const ai=await rpc('account_info',{ac
  const by={};let m;for(let i=0;i<40;i++){let res;try{res=await rpc('account_lines',{account:iss,limit:400,...(m?{marker:m}:{})})}catch(e){break}(res.lines||[]).forEach(l=>{const k=l.currency;const b=-parseFloat(l.balance);const e=by[k]=by[k]||{cur:k,holders:[]};if(b>0)e.holders.push({a:l.account,b})});m=res.marker;if(!m)break}
  const list=Object.values(by);if(!list.length)return;
  const items=list.map((e,i)=>{const cur=curTxt(e.cur),own=e.holders.sort((a,b)=>b.b-a.b)[0];const u=x14uri(dom,cur);return {nft_id:'x14:'+iss+':'+e.cur,issuer:iss,owner:own?own.a:iss,nft_serial:i+1,nft_taxon:null,uri:u?s2hex(u):'',flags:0,transfer_fee:0,x14:{cur,curHex:e.cur,bal:own?own.b:0,holders:e.holders,dom}}});
- items.forEach(n=>{C.offers[n.nft_id]={list:[],min:null};if(!n.uri)C.meta[n.nft_id]={name:n.x14.cur,image:'',_x14:1}});
+ items.forEach(n=>{n.uri='';C.offers[n.nft_id]={list:[],min:null};C.meta[n.nft_id]={name:n.x14.cur,image:'',_x14:1}});x14meta(iss,dom,items);
  C.nfts[iss]=items;if(C.ierr)delete C.ierr[iss];C.x14dom=C.x14dom||{};C.x14dom[iss]=dom;tick()}
+function x14find(j,cur){const t=cur.replace(/^\W*0?[12]/,''),cid=(t.match(/^(Qm[1-9A-Za-z]{3}|baf[a-z2-7]{3})/)||[])[1],num=(t.match(/(\d{3,})$/)||[])[1];let best=null,bs=0;
+ const walk=(o,key)=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(x=>walk(x));return}let sc=0;const str=JSON.stringify(o).slice(0,4000);if(key&&(key===cur||key===t))sc+=10;if(str.includes(t))sc+=8;if(cid&&new RegExp('(ipfs://|/ipfs/|\"|^)'+cid).test(str))sc+=4;if(num&&new RegExp('[^0-9]'+num+'([^0-9]|$)').test(str))sc+=3;const hasImg=o.image||o.image_url||o.uri||o.url;if(sc&&hasImg&&sc>bs){best=o;bs=sc}Object.entries(o).forEach(([k,v])=>walk(v,k))};walk(j);return best}
+async function x14meta(iss,dom,items){if(!dom)return;let j=null;try{const r=await metaFetch(/^(Qm|baf)/.test(dom)?'ipfs://'+dom:dom);j=await r.json()}catch(e){return}
+ const coll={name:j.name||j.collection_name||'',description:j.description||'',image:j.image||j.image_url||j.logo||''};C.x14coll=C.x14coll||{};C.x14coll[iss]=j;
+ items.forEach(n=>{const e=x14find(j,n.x14.cur);let im=e&&(e.image||e.image_url||e.uri||e.url)||'';if(im&&typeof im==='object')im=im.url||im.uri||'';
+  if(e&&!im&&(e.metadata||e.json)){n.uri=s2hex(e.metadata||e.json);delete C.meta[n.nft_id];n._mq=0;return}
+  if(im&&!/^(ipfs:|https?:|data:|ar:)/.test(im)&&!/^(Qm|baf)/.test(im)){try{im=new URL(im,dom.replace(/^ipfs:\/\//,'https://ipfs.io/ipfs/')).href}catch(e){}}
+  C.meta[n.nft_id]=Object.assign({},e||{},{name:(e&&(e.name||e.title))||n.x14.cur,description:(e&&e.description)||coll.description,image:im||coll.image||'',attributes:(e&&e.attributes)||[],_x14:1,uri:dom})});tick()}
 function loadAllX14(){const sol=CAT.filter(c=>c.taxon==null&&/sologenic/.test(c.link||'')).map(c=>c.iss);pool(sol.filter(i=>!(C.nfts[i]||[]).length),loadX14,3)}
 const MMW=['rPmSrav91WZYRaPYjsDndvBfTWNrmSqqXv','rwCsCz93A1svS6Yv8hFqUeKLdTLhBpvqGD','rGCwQc9zjMoMqwuwSmcBBous5Wa344qxkY','rPdSEeuzurxnWS7cx9su1R1JzgqrXFCDxs','rNfzH31Whu9kGdtFn4Z6VoHiap2dh5PrkV'];
 const curTxt=c=>{if(!c||c.length!==40)return c||'';try{return c.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('').replace(/\0/g,'').trim()}catch(e){return c}};
