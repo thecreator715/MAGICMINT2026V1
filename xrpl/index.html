@@ -184,7 +184,7 @@ async function discover(){if(C.disc)return;C.disc=1;const known=new Set(C.issuer
  Object.values(C.nfts).forEach(l=>(l||[]).forEach(n=>{if(!known.has(n.owner))cnt[n.owner]=(cnt[n.owner]||0)+1}));
  const ranked=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const owners=ranked.slice(0,8);const iss={};
  // V1–V7: their issuer accounts are gone from the ledger, but the NFTs still exist in holders' wallets. Scan every known holder (and the MagicMint wallets) and pull out NFTs whose Issuer is one of those addresses.
- const gone=new Set(Object.keys(C.ierr||{})),scan=[...new Set(ranked.concat(C.issuers))],got={};
+ const gone=new Set(Object.keys(C.ierr||{}).concat(CAT.filter(c=>c.taxon==null&&!(C.nfts[c.iss]||[]).length).map(c=>c.iss))),scan=[...new Set(ranked.concat(C.issuers))],got={};
  await pool(scan,async o=>{const l=await accountNfts(o);l.forEach(n=>{if(gone.has(n.issuer)){(got[n.issuer]=got[n.issuer]||{})[n.nft_id]=n}else if(owners.includes(o)&&!known.has(n.issuer))iss[n.issuer]=(iss[n.issuer]||0)+1})},4);
  Object.keys(got).forEach(i=>{C.nfts[i]=Object.values(got[i]);delete C.ierr[i];C.nfts[i].forEach(n=>{metaQ(n,0).then(tick);offers(n.nft_id).then(tick,()=>{})})});tick();
  const cand=Object.entries(iss).filter(x=>x[1]>=3).map(x=>x[0]);C.found=[];
