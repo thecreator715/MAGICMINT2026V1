@@ -382,7 +382,7 @@ function buildNav(){
   if(window.MMX&&MMX.page('dash')) nav.append(navBtn('X:dash','Dashboard','Every page in one place','','#3dff4a'));
   if(window.MMX&&MMX.page('tokens')) nav.append(navBtn('X:tokens','Tokens','BONSAI trade, swap and more','','#3dff4a'));
   if(window.MMX&&MMX.page('gallery')) nav.append(navBtn('X:gallery','MagicMint Gallery','Walk the 3D gallery, park and castle','','#3dff4a'));
-  nav.append(h('XRPL'));nav.append(navBtn('X:nftc','NFT Collections','Live MagicMint NFTs on the XRPL','','#3dff4a'));
+  nav.append(h('XRPL'));nav.append(navBtn('X:nftc','NFT Collections','Live MagicMint NFTs on the XRPL','','#3dff4a'));{const mk=document.createElement('a');mk.href=/github\.io$/.test(location.hostname)?'./xrpl/':'https://thecreator715.github.io/MAGICMINT2026V1/xrpl/';mk.target=/github\.io$/.test(location.hostname)?'_self':'_blank';mk.rel='noopener';mk.textContent='NFT Marketplace ↗';mk.style.cssText='display:block;margin:6px 10px;padding:10px 14px;border-radius:12px;border:1px solid rgba(61,255,74,.4);color:#7dffa0;font-weight:800;text-decoration:none;font-size:13px';nav.append(mk)}
   nav.append(h('Browse'));
   nav.append(navBtn('ALL','All cards','Master list of every slot',ROWS.length,'#3dff4a'));
   nav.append(navBtn('COLL','All collections','Grid or list of every collection',SERIES.length,'#3dff4a'));
