@@ -117,14 +117,14 @@ async function race(list){list=list.slice().sort((a,b)=>(GWB&&b.startsWith(GWB)?
  const run=async u=>{if(done)return;const c=new AbortController();ctl.push(c);const to=setTimeout(()=>c.abort(),net==='curl'?80000:30000);
   try{const b=await b64(u,c.signal);if(b&&usable(b)){note(u);fin(true,b)}else if(b){const t=txt64(b.slice(0,6000));if(/Index of \/ipfs\//i.test(t)){const full=txt64(b),links=[...full.matchAll(/href="([^"?#]+)"/g)].map(m=>m[1]).filter(x=>!/^\.\.?\/?$|^\/ipfs\/?$|^https?:|^\/$/i.test(x)&&!x.endsWith('/'));const pick=links.find(x=>/\.(png|jpe?g|gif|webp|svg|avif|json)$/i.test(x))||links[0];if(pick){try{const b2=await b64(u.replace(/\/?$/,'/')+pick.replace(/^.*\//,''),c.signal);if(b2&&usable(b2)){note(u);fin(true,b2)}}catch(e){}}}}}catch(e){}
   clearTimeout(to);if(!done){launch();if(--pending<=0)fin(false,new Error('all gateways failed'))}};
- if(!list.length)return fin(false,new Error('no url'));list.forEach((u,i)=>timers.push(setTimeout(launch,i*(net==='curl'?2500:700))))})}
+ if(!list.length)return fin(false,new Error('no url'));list.forEach((u,i)=>timers.push(setTimeout(launch,i*(net==='curl'?4000:900))))})}
 const KV={};function kvOpen(){return KV.db||(KV.db=new Promise(r=>{try{const q=indexedDB.open('mmnft',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}}))}
 async function kvGet(k){try{const d=await kvOpen();if(!d)return null;return await new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result??null);q.onerror=()=>r(null)})}catch(e){return null}}
 async function kvSet(k,v){try{const d=await kvOpen();if(d)d.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
 function thumb(src,max){return new Promise(r=>{const im=new Image();im.onload=()=>{try{const s=Math.min(1,max/Math.max(im.width,im.height,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.82))}catch(e){r(null)}};im.onerror=()=>r(null);im.src=src})}
 const IMGC={},BIG={},IQ=[],IFL={},IFAIL={};let IRUN=0;
-function qImg(u,pri){if(!u||IMGC[u]||IFL[u]||(IFAIL[u]&&Date.now()-IFAIL[u]<60000))return;IFL[u]=1;const job=async()=>{const t=await imgData(u);delete IFL[u];if(!t)IFAIL[u]=Date.now();tick()};pri?IQ.unshift(job):IQ.push(job);pump()}
-function pump(){while(IRUN<(net==='curl'?3:5)&&IQ.length){IRUN++;IQ.shift()().finally(()=>{IRUN--;pump()})}}
+function qImg(u,pri){if(!u||IMGC[u]||IFL[u]||(IFAIL[u]&&Date.now()-IFAIL[u]<60000))return;IFL[u]=1;kvGet('th:'+u).then(c=>{if(c){IMGC[u]=c;delete IFL[u];tick();return}const job=async()=>{const t=await imgData(u);delete IFL[u];if(!t)IFAIL[u]=Date.now();tick()};pri?IQ.unshift(job):IQ.push(job);pump()})}
+function pump(){while(IRUN<(net==='curl'?6:8)&&IQ.length){IRUN++;IQ.shift()().finally(()=>{IRUN--;pump()})}}
 async function imgData(u,big){if(!u)return null;if(/^data:image\//i.test(u))return IMGC[u]=u;if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];
  if(!big){const c=await kvGet('th:'+u);if(c)return IMGC[u]=c}
  try{const b=await race(cands(u));const t=sniff(b);if(!t||t==='video')return null;const full='data:'+t+';base64,'+b;if(big)return BIG[u]=full;const th=await thumb(full,640);if(th){IMGC[u]=th;kvSet('th:'+u,th)}return th}catch(e){return null}}
