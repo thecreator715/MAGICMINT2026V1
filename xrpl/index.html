@@ -119,14 +119,14 @@ async function kvSet(k,v){try{const d=await kvOpen();if(d)d.transaction('kv','re
 function thumb(src,max){return new Promise(r=>{const im=new Image();im.onload=()=>{try{const s=Math.min(1,max/Math.max(im.width,im.height,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.82))}catch(e){r(null)}};im.onerror=()=>r(null);im.src=src})}
 const IMGC={},BIG={},IQ=[],IFL={},IFAIL={};let IRUN=0;
 function qImg(u,pri){if(!u||IMGC[u]||IFL[u]||(IFAIL[u]&&Date.now()-IFAIL[u]<60000))return;IFL[u]=1;const job=async()=>{const t=await imgData(u);delete IFL[u];if(!t)IFAIL[u]=Date.now();tick()};pri?IQ.unshift(job):IQ.push(job);pump()}
-function pump(){while(IRUN<(net==='curl'?5:8)&&IQ.length){IRUN++;IQ.shift()().finally(()=>{IRUN--;pump()})}}
+function pump(){while(IRUN<(net==='curl'?6:8)&&IQ.length){IRUN++;IQ.shift()().finally(()=>{IRUN--;pump()})}}
 async function imgData(u,big){if(!u)return null;if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];
  if(!big){const c=await kvGet('th:'+u);if(c)return IMGC[u]=c}
  try{const b=await race(cands(u));const t=sniff(b);if(!t||t==='video')return null;const full='data:'+t+';base64,'+b;if(big)return BIG[u]=full;const th=await thumb(full,640);if(th){IMGC[u]=th;kvSet('th:'+u,th)}return th}catch(e){return null}}
 async function imgDataOld(u){if(IMGC[u])return IMGC[u];if(!desk||!desk.childProcess)return null;const g=/^ipfs:\/\//.test(u)?'https://ipfs.io/ipfs/'+u.slice(7).replace(/^ipfs\//,''):u;
  try{const r=await desk.childProcess.exec(`curl -sSL -m 25 "${g.replace(/"/g,'')}" | base64`,{timeout:30000});if(r.code===0&&r.stdout.length>100){const b=r.stdout.replace(/\s/g,''),t=b.startsWith('/9j')?'image/jpeg':b.startsWith('R0lG')?'image/gif':b.startsWith('UklG')?'image/webp':b.startsWith('PHN2')||b.startsWith('PD94')?'image/svg+xml':'image/png';return IMGC[u]='data:'+t+';base64,'+b}}catch(e){}return null}
-async function metaFetch(uri){const ck=await kvGet('m:'+uri);if(ck)return new Response(ck,{headers:{'Content-Type':'application/json'}});
- try{const b=await race(cands(uri));const t=sniff(b);if(t&&t!=='video')return new Response('',{headers:{'Content-Type':t}});const j=txt64(b);kvSet('m:'+uri,j);return new Response(j,{headers:{'Content-Type':'application/json'}})}catch(e){}
+async function metaFetch(uri){const ck=await kvGet('m:'+uri);if(ck==='__img')return new Response('',{headers:{'Content-Type':'image/*'}});if(ck)return new Response(ck,{headers:{'Content-Type':'application/json'}});
+ try{const b=await race(cands(uri));const t=sniff(b);if(t&&t!=='video'){kvSet('m:'+uri,'__img');if(!IMGC[uri]){const th=await thumb('data:'+t+';base64,'+b,640);if(th){IMGC[uri]=th;kvSet('th:'+uri,th)}}return new Response('',{headers:{'Content-Type':t}})}const j=txt64(b);kvSet('m:'+uri,j);return new Response(j,{headers:{'Content-Type':'application/json'}})}catch(e){}
  return metaFetchOld(uri)}
 async function metaFetchOld(uri){const g=/^ipfs:\/\//.test(uri)?'https://ipfs.io/ipfs/'+uri.slice(7).replace(/^ipfs\//,''):uri;
  for(const u of [g,API+'/meta?u='+encodeURIComponent(uri)]){try{const r=await fetch(u);if(r.ok)return r}catch(e){}}
@@ -136,12 +136,12 @@ async function pullIssuer(iss){let marker,all=[];for(let i=0;i<60;i++){let r;try
  C.nfts[iss]=all.filter(n=>!n.is_burned);return C.nfts[iss]}
 async function accountNfts(acc){let m,out=[];for(let i=0;i<20;i++){let r;try{r=await rpc('account_nfts',{account:acc,limit:400,...(m?{marker:m}:{})})}catch(e){break}(r.account_nfts||[]).forEach(n=>out.push({nft_id:n.NFTokenID,issuer:n.Issuer,owner:acc,nft_serial:n.nft_serial,nft_taxon:n.NFTokenTaxon,uri:n.URI||'',flags:n.Flags||0,transfer_fee:n.TransferFee||0}));m=r.marker;if(!m)break}return out}
 async function offers(id){if(C.offers[id])return C.offers[id];const r=await rpc('nft_sell_offers',{nft_id:id,limit:50});const os=(r.offers||[]).filter(o=>typeof o.amount==='string'&&+o.amount>0&&!(o.expiration&&o.expiration<(Date.now()/1000-946684800))).sort((a,b)=>a.amount-b.amount);C.offers[id]={list:os,min:os.length?Math.min(...os.map(o=>+o.amount))/1e6:null};return C.offers[id]}
-const MQ=[];let MRUN=0;function mpump(){while(MRUN<5&&MQ.length){MRUN++;MQ.shift()().finally(()=>{MRUN--;mpump()})}}
+const MQ=[];let MRUN=0;function mpump(){while(MRUN<4&&MQ.length){MRUN++;MQ.shift()().finally(()=>{MRUN--;mpump()})}}
 function metaQ(n,pri){return new Promise(ok=>{const j=()=>meta0(n).then(ok,()=>ok({}));pri?MQ.unshift(j):MQ.push(j);mpump()})}
 async function meta(n){if(C.meta[n.nft_id])return C.meta[n.nft_id];return metaQ(n,1)}
 async function meta0(n){const id=n.nft_id;if(C.meta[id])return C.meta[id];const uri=n.uri?hex2s(n.uri):'';let m={uri};
  if(uri){if(/\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(uri))m.image=uri;else{try{const r=await metaFetch(uri);const ct=r.headers.get('Content-Type')||'';if(/image/.test(ct))m.image=uri;else Object.assign(m,await r.json())}catch(e){}}}
- m.image=m.image||m.image_url||m.animation_url||'';C.meta[id]=m;if(!m.image&&uri)setTimeout(()=>{if(C.meta[id]===m&&!m.image){delete C.meta[id];n._mq=0}},45000);if(m.image)qImg(m.image);return m}
+ m.image=m.image||m.image_url||m.animation_url||'';C.meta[id]=m;if(!m.image&&uri)setTimeout(()=>{if(C.meta[id]===m&&!m.image){delete C.meta[id];n._mq=0}},45000);return m}
 async function pool(items,fn,k=6){let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=items[i++];try{await fn(x)}catch(e){}}}))}
 function collections(){const out=CAT.map(c=>({...c,items:(C.nfts[c.iss]||[]).filter(n=>c.taxon==null||n.nft_taxon===c.taxon).sort((a,b)=>a.nft_serial-b.nft_serial)}));
  const seen=new Set(CAT.filter(c=>c.taxon!=null).map(c=>c.iss+'|'+c.taxon)),fullIss=new Set(CAT.filter(c=>c.taxon==null).map(c=>c.iss));
@@ -172,8 +172,8 @@ function mount(o){o.innerHTML='<div class="nf" id="nf"><div class="bg"></div></d
 async function refresh(){V.busy='Reading the XRP Ledger…';V.err='';draw();C.offers={};
  try{const fails=[];await pool(C.issuers.filter(i=>!C.nfts[i]),async iss=>{try{await pullIssuer(iss);tick()}catch(e){fails.push(e.message)}},3);if(fails.length&&fails.length===C.issuers.length)throw new Error(fails[0]);setTimeout(discover,6000);let tries=0;const again=()=>{C.issuers.forEach(i=>{if(C.ierr&&/blocks/.test(C.ierr[i]||''))delete C.ierr[i]});const todo=C.issuers.filter(i=>!C.nfts[i]&&!/Sologenic/.test((C.ierr||{})[i]||''));if(!todo.length||tries++>6)return;net=net==='none'?null:net;pool(todo,async iss=>{try{await pullIssuer(iss);tick()}catch(e){tick()}},2).then(()=>setTimeout(again,5000))};setTimeout(again,3000);V.busy='';draw();
   const all=collections().flatMap(c=>c.items);
-  pool(all.slice(0,60),async n=>{if(!C.meta[n.nft_id])await metaQ(n,0);tick()},3);
-  pool(all,async n=>{await offers(n.nft_id);tick()},5).then(()=>pool(Object.values(C.nfts).flat().filter(Boolean),async n=>{if(!C.meta[n.nft_id])await metaQ(n,0);tick()},3))}
+  
+  pool(all,async n=>{await offers(n.nft_id);tick()},5).then(()=>pool(Object.values(C.nfts).flat().filter(Boolean),async n=>{if(!C.meta[n.nft_id])await metaQ(n,0);tick()},2))}
  catch(e){V.busy='';V.err=String(e.message||e);draw()}}
 async function discover(){if(C.disc)return;C.disc=1;const known=new Set(C.issuers),cnt={};
  Object.values(C.nfts).forEach(l=>(l||[]).forEach(n=>{if(!known.has(n.owner))cnt[n.owner]=(cnt[n.owner]||0)+1}));
