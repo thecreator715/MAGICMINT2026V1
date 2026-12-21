@@ -2731,6 +2731,7 @@ window.MMX.route=route;
 
 /* ===== XRPL NFT COLLECTIONS — live MagicMint collections from the XRP Ledger ===== */
 (function(){if(!window.MMX)return;
+window.MM_ISSUER=window.MM_ISSUER||'rNfzH31Whu9kGdtFn4Z6VoHiap2dh5PrkV';
 const API='https://magicmint-stats.aixalpha.workers.dev';
 const PAGE=['nftc','NFT Collections','Live MagicMint NFTs on the XRPL','#3dff4a'];
 MMX.groups.unshift(['XRPL',[PAGE]]);const pg0=MMX.page;MMX.page=k=>k==='nftc'?PAGE:pg0(k);
@@ -2775,7 +2776,7 @@ async function meta(n){const id=n.nft_id;if(C.meta[id])return C.meta[id];const u
  m.image=m.image||m.image_url||m.animation_url||'';C.meta[id]=m;return m}
 async function pool(items,fn,k=6){let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=items[i++];try{await fn(x)}catch(e){}}}))}
 function collections(){const out=[];for(const iss of C.issuers){const ns=C.nfts[iss]||[];const by={};ns.forEach(n=>(by[n.nft_taxon]=by[n.nft_taxon]||[]).push(n));Object.keys(by).sort((a,b)=>a-b).forEach(t=>out.push({iss,taxon:+t,items:by[t].sort((a,b)=>a.nft_serial-b.nft_serial)}))}return out}
-function cname(c){const m=c.items.map(n=>C.meta[n.nft_id]).find(m=>m&&(m.collection&&(m.collection.name||m.collection)));const v=m&&(m.collection.name||m.collection);return typeof v==='string'?v:('MagicMint · Taxon '+c.taxon)}
+function cname(c){const m=c.items.map(n=>C.meta[n.nft_id]).find(m=>m&&(m.collection&&(m.collection.name||m.collection)));const v=m&&(m.collection.name||m.collection);return typeof v==='string'?v:('MagicMint V'+c.taxon+' NFT Collection')}
 function cstats(c){const own=new Set(c.items.map(n=>n.owner)),sc=c.items.filter(n=>C.offers[n.nft_id]),ls=sc.filter(n=>C.offers[n.nft_id].min!=null),pr=ls.map(n=>C.offers[n.nft_id].min);
  const held=c.items.filter(n=>n.owner!==c.iss).length;return {n:c.items.length,own:own.size,floor:pr.length?Math.min(...pr):null,listed:ls.length,scan:c.items.length?Math.round(sc.length/c.items.length*100):0,fee:(c.items[0]&&c.items[0].transfer_fee||0)/1000,vol:pr.reduce((a,b)=>a+b,0),avg:pr.length?pr.reduce((a,b)=>a+b,0)/pr.length:null,held,own0:own}}
 // ---- view ----
