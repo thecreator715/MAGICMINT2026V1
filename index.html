@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MagicMint Master Collection</title>
-<script type="application/json" id="claude-artifacts-manifest">{"desktop":{"permissions":["full-access"]}}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
 <style>
@@ -626,7 +626,7 @@ function renderColl(){
       const b=document.createElement('button'); b.className='ccard'; b.style.setProperty('--c',s.ac);
       b.innerHTML='<div class="cstrip">'+i.pick.map(r=>IMGS[r.id]?'<img src="'+IMGS[r.id]+'" alt="">':'<div class="ph"></div>').join('')+'</div>'+
         '<div class="cbody"><div class="crow"><b>'+esc(s.k)+'</b><span class="pill">'+i.cs.length+' CARDS</span></div><h4>'+esc(s.th)+'</h4><p>#'+f3(i.mn)+' to #'+f3(i.mx)+'</p>'+
-        (i.ps.length?'<div class="mini"><span class="p">'+Math.max(...i.ps).toLocaleString()+'<small>TOP POWER</small></span><span class="e">'+Math.round(sum(i.ps)/i.ps.length).toLocaleString()+'<small>AVG</small></span><span class="b">'+i.tiers+'<small>TIERS</small></span></div>':'<div class="mini blk"><span>&nbsp;<small>POWER</small></span><span>&nbsp;<small>EARN</small></span><span>&nbsp;<small>BURN</small></span></div>')+'</div>';
+        (window.MMNFT?(MMNFT.ensure(),''):'')+(i.ps.length?'<div class="mini"><span class="p">'+Math.max(...i.ps).toLocaleString()+'<small>TOP POWER</small></span><span class="e">'+Math.round(sum(i.ps)/i.ps.length).toLocaleString()+'<small>AVG</small></span><span class="b">'+i.tiers+'<small>TIERS</small></span></div>':'<div class="mini blk"><span>&nbsp;<small>POWER</small></span><span>&nbsp;<small>EARN</small></span><span>&nbsp;<small>BURN</small></span></div>')+(window.MMNFT?MMNFT.block(s.k):'')+'</div>';
       b.onclick=()=>{ st.coll=s.k; st.lv=''; st.tier=''; render(); $('scroller').scrollTop=0; };
       wall.append(b);
     }); out.append(wall);
@@ -2785,15 +2785,15 @@ function loadCfg(){let x=[];try{x=JSON.parse(localStorage.getItem('mm_nft_issuer
 function saveCfg(){try{localStorage.setItem('mm_nft_issuers',JSON.stringify(C.extra||[]))}catch(e){}}
 /* transport like the GRASS & RESIN wallet: direct XRPL nodes -> Cloudflare relay -> desktop curl (installed app) */
 const NODES=['https://xrplcluster.com/','https://s1.ripple.com:51234/','https://s2.ripple.com:51234/','https://xrpl.ws/'];
-let desk=null,net=null;(async()=>{try{desk=await claude.use('desktop')}catch(e){}})();
+let desk=null,net=null;const deskP=(async()=>{try{desk=await window.claude.use('desktop')}catch(e){}})();
 async function viaFetch(url,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
 async function viaCurl(url,body){if(!desk||!desk.childProcess)throw new Error('no desktop');const r=await desk.childProcess.exec(`curl -sS -m 25 -H "Content-Type: application/json" --data-binary @- "${url}"`,{input:JSON.stringify(body),timeout:30000});if(r.code!==0)throw new Error((r.stderr||'curl failed').trim());return JSON.parse(r.stdout)}
-async function detect(){if(net)return net;const ping={method:'server_info',params:[{}]};
+async function detect(){if(net)return net;await Promise.race([deskP,new Promise(r=>setTimeout(r,4000))]);const ping={method:'server_info',params:[{}]};
  try{await Promise.any(NODES.slice(0,3).map(u=>viaFetch(u,ping)));return net='direct'}catch(e){}
  try{await viaFetch(API+'/xrpl',{method:'nft_info',params:[{nft_id:'0'.repeat(64)}]});return net='relay'}catch(e){}
- if(desk&&desk.childProcess){try{const st=await desk.permissions.state('full-access');if(st==='granted'){await viaCurl(NODES[0],ping);return net='curl'}V.needPerm=1}catch(e){V.needPerm=1}}
+ if(desk&&desk.childProcess){try{const st=await desk.permissions.state('full-access');if(st==='granted'){await viaCurl(NODES[0],ping);return net='curl'}V.needPerm=1;if(st==='prompt'&&!V.asked){V.asked=1;setTimeout(askAccess,600)}}catch(e){V.needPerm=1}}
  return net='none'}
-async function askAccess(){if(!desk||!desk.permissions)return;try{await desk.permissions.request('full-access')}catch(e){try{await desk.permissions.request(['full-access'])}catch(x){}}V.needPerm=0;net=null;C.nfts={};refresh()}
+async function askAccess(){if(!desk||!desk.permissions)return;try{await desk.permissions.request(['full-access'])}catch(e){V.err='Access not granted: '+(e.message||e)}V.needPerm=0;net=null;C.nfts={};refresh()}
 async function rpc(method,p){await detect();if(net==='none'){net=null;throw new Error(desk&&desk.install?'This view blocks the XRP Ledger. In the desktop app press Allow XRPL access; elsewhere install the site as a desktop app.':'This browser blocks the XRP Ledger. Open the site in the Claude desktop app and install it, then press Refresh.')}
  const body={method,params:[Object.assign({api_version:1},p)]};const errs=[];
  const urls=net==='relay'?[API+'/xrpl']:NODES;
@@ -2827,7 +2827,7 @@ async function refresh(){V.busy='Reading the XRP Ledger…';V.err='';draw();C.of
   pool(all.slice(0,60),async n=>{await meta(n);tick()},6);
   pool(all,async n=>{await offers(n.nft_id);tick()},5).then(()=>pool(all.slice(60),async n=>{await meta(n);tick()},4))}
  catch(e){V.busy='';V.err=String(e.message||e);draw()}}
-let tt=0;function tick(){if(tt)return;tt=setTimeout(()=>{tt=0;draw()},350)}
+let tt=0;var tick=function(){if(tt)return;tt=setTimeout(()=>{tt=0;draw()},350)};
 function head(){return `<div class="hd"><div><h1>NFT Collections</h1><p class="sub">Browse and buy MagicMint collections from the XRP Ledger</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="pill" target="_blank" rel="noopener" href="${MASTER}">V1–V7 master list ↗</a><button class="pill" data-a="refresh">↻ Refresh</button></div></div>`}
 function draw(){if(!root||!document.body.contains(root))return;let h='<div class="bg"></div>'+head();
  if(V.busy)h+=`<div class="note">⏳ ${E(V.busy)}</div>`;if(net&&net!=='none')h+=`<div class="muted" style="margin:-6px 0 12px">● Connected to XRPL mainnet via ${net==='direct'?'public nodes':net==='relay'?'MagicMint relay':'the desktop app'}</div>`;if(V.needPerm&&desk&&desk.childProcess)h+=`<div style="margin:0 0 14px"><button class="btn" data-a="perm">Allow XRPL access</button> <span class="muted">One-time permission so the app can read the ledger and NFT images, like the GRASS & RESIN wallet.</span></div>`;else if(V.err&&desk&&desk.install)h+=`<div style="margin:0 0 14px"><button class="btn" data-a="install">Install as desktop app</button></div>`;if(V.err)h+=`<div class="note" style="border-color:#ff6a3d">XRPL error: ${E(V.err)}</div>`;
@@ -2880,6 +2880,19 @@ document.addEventListener('click',e=>{if(!root||!root.contains(e.target))return;
  else if(a==='nft'){V.n=b.dataset.id;scrollTo(0,0);draw()}else if(a==='toColl'){V.n=null;draw()}else if(a==='more'){V.shown+=24;draw()}});
 document.addEventListener('input',e=>{if(!root||!root.contains(e.target))return;const k=e.target.dataset.k;if(k==='q'){V.q=e.target.value;V.focus='q';V.shown=24;draw()}});
 document.addEventListener('change',e=>{if(!root||!root.contains(e.target))return;const k=e.target.dataset.k;if(k==='f'||k==='s'){V[k]=e.target.value;draw()}});
+/* live XRPL data for the All collections page */
+const vIdx=k=>CAT.findIndex(c=>c.name==='MagicMint '+k+' NFT Collection');let started=0;
+function ensure(){if(started)return;started=1;loadCfg();if(!C.usd)fetch(API+'/xrpusd').then(r=>r.json()).then(j=>C.usd=j.usd).catch(()=>{});refresh()}
+function block(k){const i=vIdx(k);if(i<0)return '';const c=collections()[i],s=cstats(c);const ok=c.items.length;
+ return `<div class="nfx" data-nfx="${E(k)}" style="margin-top:10px;padding:9px 10px;border-radius:10px;border:1px solid rgba(61,255,74,.35);background:rgba(61,255,74,.06)">
+ <div style="display:flex;justify-content:space-between;font:700 9px var(--display,monospace);letter-spacing:.18em;color:#86a58a"><span>● LIVE ON XRPL</span><span>${ok?'SCAN '+s.scan+'%':(V.err||net==='none'?'OFFLINE':'LOADING…')}</span></div>
+ <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 8px;text-align:center">${[['FLOOR',s.floor!=null?fmt(s.floor):'—'],['LISTED',ok?s.listed:'—'],['NFTS',ok?s.n:'—'],['OWNERS',ok?s.own:'—']].map(x=>`<span style="font:700 13px var(--display,sans-serif);color:#fff">${x[1]}<small style="display:block;font:600 7.5px var(--display,monospace);letter-spacing:.14em;color:#86a58a">${x[0]}${x[0]==='FLOOR'&&s.floor!=null?' XRP':''}</small></span>`).join('')}</div>
+ ${s.floor!=null&&C.usd?`<div style="font-size:11px;color:#86a58a;margin:-4px 0 6px;text-align:center">floor ≈ $${fmt(s.floor*C.usd)}</div>`:''}
+ <div style="display:flex;gap:6px"><span role="button" data-nfbuy="${i}" style="flex:1;text-align:center;padding:7px;border-radius:8px;background:linear-gradient(180deg,#7dff8a,#36d24a);color:#031006;font:800 11px Manrope,sans-serif;cursor:pointer">${s.floor!=null?'BUY FROM '+fmt(s.floor)+' XRP':'VIEW ON XRPL'}</span><a href="${E(c.link)}" target="_blank" rel="noopener" style="padding:7px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.18);color:#fff;font:700 11px Manrope,sans-serif;text-decoration:none">${/sologenic/.test(c.link)?'Sologenic':'xrp.cafe'} ↗</a></div></div>`}
+function openColl(i){V.c=i+1;V.n=null;V.shown=24;V.q='';V.f=C.offers&&Object.keys(C.offers).length?'listed':'all';V.s='plo';st.coll='X:nftc';render();try{$('scroller').scrollTop=0}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nfbuy]');if(b){e.stopPropagation();e.preventDefault();openColl(+b.dataset.nfbuy)}else if(e.target.closest('.nfx a'))e.stopPropagation()},true);
+const t0=tick;tick=function(){t0();clearTimeout(tick.u);tick.u=setTimeout(()=>document.querySelectorAll('[data-nfx]').forEach(el=>{el.outerHTML=block(el.dataset.nfx)}),400)};
+window.MMNFT={block,ensure};
 })();
 
 
