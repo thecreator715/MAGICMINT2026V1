@@ -77,8 +77,8 @@ html,body{overflow-x:hidden;max-width:100vw}main{width:100%;max-width:100%;margi
 .an-hist{display:flex;gap:8px;align-items:flex-end;height:180px;padding-top:10px}.an-hist div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.an-hist i{display:block;width:100%;min-height:2px;background:linear-gradient(180deg,#3dff4a,#1a7a24);border-radius:8px 8px 3px 3px}.an-hist b{font-size:12px}.an-hist span{font-size:10.5px;color:#9fb7a2;white-space:nowrap}
 .sitebk{display:inline-flex;align-items:center;padding:9px 16px;border-radius:99px;border:1px solid rgba(61,255,74,.35);color:#7dffa0;text-decoration:none;font:700 13px Manrope;margin-right:6px}.sitebk:hover{background:rgba(61,255,74,.1)}</style></head><body>
 <div class="top"><div class="logo"><b>MAGIC</b>MINT <span style="font-size:12px;letter-spacing:.3em;color:#86a58a">XRPL</span></div><span id="net">● connecting…</span>
-<div class="tabs"><a class="sitebk" id="sitebk" href="https://thecreator715.github.io/MAGICMINT2026V1/" target="_blank" rel="noopener">← MagicMint site</a><script>if(/github\.io$/.test(location.hostname)){const a=document.getElementById("sitebk");a.href="../";a.target="_self"}if(/[?&]embed=1/.test(location.search)){const a=document.getElementById("sitebk");if(a)a.style.display="none"}</script><button data-t="nft" class="on">NFT Collections</button><button data-t="wal">Wallet</button></div></div>
-<main><div id="vNft"></div><div id="vWal" class="w" hidden></div></main>
+<div class="tabs"><a class="sitebk" id="sitebk" href="https://thecreator715.github.io/MAGICMINT2026V1/" target="_blank" rel="noopener">← MagicMint site</a><script>if(/github\.io$/.test(location.hostname)){const a=document.getElementById("sitebk");a.href="../";a.target="_self"}if(/[?&]embed=1/.test(location.search)){const a=document.getElementById("sitebk");if(a)a.style.display="none"}</script><button data-t="nft" class="on">NFT Collections</button><button data-t="my">My NFTs</button><button data-t="wal">Wallet</button></div></div>
+<main><div id="vNft"></div><div id="vMy" class="w" hidden></div><div id="vWal" class="w" hidden></div></main>
 <script>
 /* ===== XRPL NFT COLLECTIONS — live MagicMint collections from the XRP Ledger ===== */
 (function(){
@@ -429,7 +429,7 @@ document.addEventListener('click',e=>{if(!root||!root.contains(e.target))return;
  else if(a==='buy'){e.stopPropagation();e.preventDefault();window.WAL&&WAL.buy(b.dataset.id)}else if(a==='nft'){V.n=b.dataset.id;scrollTo(0,0);draw()}else if(a==='toColl'){V.n=null;draw()}else if(a==='more'){V.shown+=24;draw()}});
 document.addEventListener('input',e=>{if(!root||!root.contains(e.target))return;const k=e.target.dataset.k;if(k==='q'||k==='hq'||k==='pmin'||k==='pmax'){V[k]=e.target.value;V.focus=k;V.shown=24;draw()}});
 document.addEventListener('change',e=>{if(!root||!root.contains(e.target))return;const k=e.target.dataset.k;if(k==='f'||k==='s'){V[k]=e.target.value;draw()}});
-window.NF={siteFill,mount,rpc,detect,offers,C,get net(){return net},get desk(){return desk},askAccess,draw:()=>draw()};
+window.NF={siteFill,collections,meta,cname,cstats,img,qImg,open:(i,id)=>{V.c=i+1;V.n=id;V.shown=24;V.tab='items';V.tr={};V.q='';V.f='all';V.pmin='';V.pmax='';scrollTo(0,0);draw()},mount,rpc,detect,offers,C,get net(){return net},get desk(){return desk},askAccess,draw:()=>draw()};
 })();
 
 
@@ -445,7 +445,7 @@ const KEY='mm_xrpl_seed';
 function load(){try{const s=localStorage.getItem(KEY);if(s)W=xrpl.Wallet.fromSeed(s)}catch(e){}}
 function save(seed){try{localStorage.setItem(KEY,seed)}catch(e){}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4500)}
-async function refresh(){if(!W)return draw();busy='Loading…';draw();
+async function refresh(){if(!W)return draw();myFor=null;busy='Loading…';draw();
  try{const r=await NF.rpc('account_info',{account:W.classicAddress,ledger_index:'validated'});info=r.account_data?{bal:+r.account_data.Balance/1e6,own:r.account_data.OwnerCount}:{bal:0,own:0,inactive:/actNotFound/.test(r.error||'')}}catch(e){info={err:e.message}}
  try{const r=await NF.rpc('account_nfts',{account:W.classicAddress,limit:400});nfts=r.account_nfts||[]}catch(e){nfts=[]}
  busy='';draw()}
@@ -487,7 +487,66 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-w]')
  else if(a==='out')confirmBox('REMOVE WALLET FROM THIS DEVICE',[['Address',W.classicAddress],['Note','Make sure your seed is written down']],()=>{try{localStorage.removeItem(KEY)}catch(x){}W=null;info=null;nfts=[];draw()});
  else if(a==='send'){const to=$('#wTo').value.trim(),amt=+$('#wAmt').value,tag=$('#wTag').value.trim();if(!xrpl.isValidClassicAddress(to)||!(amt>0)){toast('Check address and amount');return}
   const tx={TransactionType:'Payment',Destination:to,Amount:xrpl.xrpToDrops(String(amt))};if(tag)tx.DestinationTag=+tag;confirmBox('SEND XRP',[['To',to],['Amount',fmt(amt)+' XRP'],['Tag',tag||'—']],()=>submit(tx,'Send'))}});
-function show(t){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#vNft').hidden=t!=='nft';$('#vWal').hidden=t!=='wal';if(t==='wal'){draw();if(W&&!info)refresh()}}
+
+/* ===== MY NFTS: portfolio, details, XLS-14d converter ===== */
+const V37I='rU8hjkXPjZMFirnzvd5wnMbpKyQYwpaG4H';
+let myFor=null,myBusy=false,myErr='',my20=[],my14=[],myFilter='all',myShown=48,myOpen=null,myQ='',myHtml='';
+const sh=a=>String(a).slice(0,6)+'…'+String(a).slice(-5);
+function curName(h){if(!h||h.length!==40)return h||'';try{return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)))).replace(/\0/g,'')}catch(e){return h}}
+async function pages(method,acc,key){let out=[],marker;for(let i=0;i<20;i++){const r=await NF.rpc(method,{account:acc,limit:400,ledger_index:'validated',...(marker?{marker}:{})});if(r.error){if(r.error==='actNotFound')return out;throw new Error(r.error_message||r.error)}out=out.concat(r[key]||[]);marker=r.marker;if(!marker)break}return out}
+async function myLoad(){if(!W||myBusy)return;const me=W.classicAddress;myBusy=true;myFor=me;myErr='';myDraw();
+ try{const cat=NF.collections(),x14I=new Set(cat.filter(c=>c.taxon==null&&/sologenic/.test(c.link||'')).map(c=>c.iss).concat(V37I));
+  const [a,lines]=await Promise.all([pages('account_nfts',me,'account_nfts'),pages('account_lines',me,'lines')]);
+  if(!W||W.classicAddress!==me)return;
+  my20=a.map(n=>({nft_id:n.NFTokenID,issuer:n.Issuer,owner:me,nft_serial:n.nft_serial,nft_taxon:n.NFTokenTaxon,uri:n.URI||'',flags:n.Flags||0,transfer_fee:n.TransferFee||0}));
+  my14=lines.filter(l=>x14I.has(l.account)&&+l.balance>0).map(l=>({issuer:l.account,curHex:l.currency,cur:curName(l.currency),bal:+l.balance}));
+  const q=my20.slice();const work=async()=>{while(q.length&&W&&W.classicAddress===me){const n=q.shift();try{if(!NF.C.offers[n.nft_id])await NF.offers(n.nft_id)}catch(e){}}};Promise.all([work(),work(),work(),work()]).then(myDraw);
+ }catch(e){myErr=e.message;my20=[];my14=[]}
+ finally{myBusy=false;if(W&&W.classicAddress!==me)myFor=null;myDraw()}}
+function x14Item(t){for(const k in NF.C.nfts){const n=(NF.C.nfts[k]||[]).find(n=>n.x14&&n.issuer===t.issuer&&n.x14.curHex===t.curHex);if(n)return n}return null}
+function myList(){const cat=NF.collections(),out=[];
+ my20.forEach(n=>{const i=cat.findIndex(c=>c.iss===n.issuer&&(c.taxon==null||c.taxon===n.nft_taxon)),c=i>=0?cat[i]:null;let mt=NF.C.meta[n.nft_id];const u=n.uri?(()=>{try{return decodeURIComponent(n.uri.replace(/(..)/g,'%$1'))}catch(e){return ''}})():'';
+  let conv=null;if(u.startsWith('xls14:')){const [,iss,...cur]=u.split(':');for(const k in NF.C.nfts){conv=(NF.C.nfts[k]||[]).find(x=>x.x14&&x.issuer===iss&&x.x14.cur===cur.join(':'));if(conv)break}
+   mt=conv&&NF.C.meta[conv.nft_id]||{name:'Converted · '+cur.join(':'),image:'',attributes:[]}}
+  out.push({k:n.nft_id,n,c,i,mt,uri:u,std:'XLS-20',mm:!!c||u.startsWith('xls14:'),coll:c?NF.cname(c):u.startsWith('xls14:')?'Converted from XLS-14d':'Other · '+sh(n.issuer||'')})});
+ my14.forEach(t=>{const it=x14Item(t);let i=-1,c=null;if(it){i=cat.findIndex(c=>c.items.some(x=>x.nft_id===it.nft_id));c=i>=0?cat[i]:null}if(!c){i=cat.findIndex(c=>c.iss===t.issuer);c=i>=0?cat[i]:null}
+  out.push({k:'my14:'+t.issuer+':'+t.curHex,t,it,c,i,mt:it&&NF.C.meta[it.nft_id],std:'XLS-14d',mm:true,coll:c?NF.cname(c):'MagicMint XLS-14d'})});
+ return out}
+function info2(x){const o=x.n&&NF.C.offers[x.n.nft_id],mine=o?(o.list||[]).filter(s=>s.owner===W.classicAddress):[];const floor=x.c&&x.std==='XLS-20'?NF.cstats(x.c).floor:null;return {listed:mine.length?Math.min(...mine.filter(s=>typeof s.amount==='string').map(s=>+s.amount/1e6)):null,floor}}
+function card(x){const mt=x.mt||{};if(x.n&&!x.mt&&!x.n._mq&&!x.uri.startsWith('xls14:')){x.n._mq=1;NF.meta(x.n).then(myDraw)}if(mt.image)NF.qImg&&NF.qImg(mt.image,1);
+ const f=info2(x),name=mt.name||(x.t?x.t.cur:'NFT #'+x.n.nft_serial),u=NF.img(mt.image),open=myOpen===x.k;
+ const rows=x.t?[['Standard','XLS-14d (trust line)'],['Currency code',x.t.cur],['Currency hex',x.t.curHex],['Balance',String(x.t.bal)],['Issuer',x.t.issuer]]:[['Standard','XLS-20'],['Token ID',x.n.nft_id],['Issuer',x.n.issuer],['Taxon',String(x.n.nft_taxon)],['Serial',String(x.n.nft_serial)],['Transfer fee',(x.n.transfer_fee/1000)+'%'],['Transferable',x.n.flags&8?'Yes':'No'],['URI',x.uri||'—']];
+ const tr=Array.isArray(mt.attributes)?mt.attributes.filter(a=>a&&a.trait_type!=null):[];
+ return `<div class="box" style="padding:0;overflow:hidden;${open?'grid-column:1/-1':''}"><div style="${open?'max-width:420px;margin:0 auto;':''}aspect-ratio:1/1;background:#0b140c ${u?`url('${E(u)}') center/contain no-repeat`:''}"></div><div style="padding:12px 14px"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(name)}</b><div class="muted" style="font-size:12px;margin:3px 0 8px">${E(x.coll)} · ${x.std}</div>
+ <div style="display:flex;justify-content:space-between;font-size:12px"><span class="muted">${f.listed!=null?'Listed':'Floor'}</span><b>${f.listed!=null?fmt(f.listed)+' XRP':f.floor!=null?fmt(f.floor)+' XRP':'—'}</b></div>
+ <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="pill" data-my="det" data-k="${E(x.k)}">${open?'Hide details':'Details'}</button>${x.c&&(x.n||x.it)?`<button class="pill" data-my="open" data-k="${E(x.k)}">${x.t?'View':'View / sell'}</button>`:''}${x.t?`<button class="btn" data-my="conv" data-k="${E(x.k)}">Convert to XLS-20</button>`:''}</div>
+ ${open?`<div style="margin-top:12px">${mt.description?`<p class="muted">${E(mt.description)}</p>`:''}${rows.map(r=>`<div class="row"><span class="muted">${E(r[0])}</span><b class="mono" style="word-break:break-all;text-align:right;font-size:11px">${E(r[1])}</b></div>`).join('')}${tr.length?`<div class="sec" style="margin:12px 0 8px">TRAITS</div>${tr.map(a=>`<div class="row"><span class="muted">${E(a.trait_type)}</span><b>${E(a.value)}</b></div>`).join('')}`:''}</div>`:''}</div></div>`}
+function myHTML(){let h='<h1>My NFTs</h1><p class="sub">NFTs owned by your connected wallet, with portfolio analytics</p>';
+ if(!W)return h+'<div class="box"><div class="sec">NO WALLET CONNECTED</div><p class="muted">Create or import a wallet to see the NFTs it owns.</p><button class="btn" data-my="wallet">Open Wallet</button></div>';
+ h+=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><span class="mono">${E(W.classicAddress)}</span><button class="pill" data-my="ref">↻ Refresh</button></div>`;
+ if(myBusy)return h+'<div class="note">⏳ Reading your wallet from the XRP Ledger…</div>';
+ if(myErr)return h+`<div class="note" style="border-color:#ff6a3d">Could not read the wallet: ${E(myErr)}</div>`;
+ const all=myList(),inf=all.map(info2),listed=inf.filter(f=>f.listed!=null),fv=inf.reduce((a,f)=>a+(f.floor||0),0),lv=listed.reduce((a,f)=>a+f.listed,0),n14=all.filter(x=>x.t).length,priced=inf.filter(f=>f.floor!=null).length;
+ const by={};all.forEach((x,k)=>{const g=by[x.coll]=by[x.coll]||{n:0,v:0,l:0};g.n++;g.v+=inf[k].floor||0;if(inf[k].listed!=null)g.l++});
+ const groups=Object.entries(by).sort((a,b)=>b[1].v-a[1].v||b[1].n-a[1].n),stat=(t,v)=>`<div class="box" style="padding:14px 16px"><div class="muted" style="font-size:12px">${t}</div><b style="font-size:22px">${v}</b></div>`;
+ h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px">${stat('NFTs owned',all.length)}${stat('Collections',groups.length)}${stat('Est. floor value',fmt(fv)+' XRP')}${stat('Listed',listed.length)}${stat('Listed value',fmt(lv)+' XRP')}${stat('XLS-20 / XLS-14d',(all.length-n14)+' / '+n14)}</div>`;
+ if(all.length)h+=`<div class="box" style="margin-bottom:14px"><div class="sec">PORTFOLIO BY COLLECTION</div>${groups.map(([k,g])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;font-size:13px"><b>${E(k)}</b><span class="muted">${g.n} NFT${g.n>1?'s':''} · ${Math.round(g.n/all.length*100)}% · ${g.l} listed · ${fmt(g.v)} XRP floor</span></div><div style="height:8px;border-radius:8px;background:rgba(255,255,255,.07);margin-top:6px"><div style="height:8px;border-radius:8px;background:#3dff4a;width:${g.n/all.length*100}%"></div></div></div>`).join('')}<p class="muted" style="font-size:12px;margin:12px 0 0">Floor value adds up each collection's lowest listing. ${priced} of ${all.length} NFTs have a floor price; the rest count as 0. It is an estimate, not a sale price.</p></div>`;
+ h+=`<div class="box" style="margin-bottom:14px"><div class="sec">XLS-14d → XLS-20 CONVERTER (V1–V7)</div><p class="muted" style="margin:0 0 10px">${n14?`This wallet holds ${n14} V1–V7 XLS-14d NFT${n14>1?'s':''}. Use Convert on a card, or enter its currency code.`:'This wallet holds no V1–V7 XLS-14d NFTs, so there is nothing to convert.'} Converting mints a new XLS-20 NFT issued by your wallet and returns the old token to its issuer. You confirm first.</p>${n14?`<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="myId" placeholder="Currency code or hex" value="${E(myQ)}" style="flex:1;min-width:200px"><button class="btn" data-my="byid">Convert by ID</button></div>`:''}</div>`;
+ const list=all.filter(x=>myFilter==='all'||(myFilter==='mm'?x.mm:x.std==='XLS-14d'));
+ h+=`<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">${[['all','All'],['mm','MagicMint'],['x14','XLS-14d']].map(([k,t])=>`<button class="pill" data-my="f" data-k="${k}" style="${myFilter===k?'border-color:#3dff4a;color:#3dff4a':''}">${t}</button>`).join('')}</div>`;
+ h+=list.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-items:start">${list.slice(0,myShown).map(card).join('')}</div>${list.length>myShown?'<div style="text-align:center;margin-top:14px"><button class="pill" data-my="more">Load more</button></div>':''}`:'<div class="box"><p class="muted" style="margin:0">No NFTs to show for this wallet.</p></div>';
+ return h}
+function myDraw(){const v=$('#vMy');if(!v||v.hidden)return;if(W&&myFor!==W.classicAddress&&!myBusy)return void myLoad();const h=myHTML();if(h!==myHtml){const f=document.activeElement&&document.activeElement.id==='myId';myHtml=h;v.innerHTML=h;if(f&&$('#myId'))$('#myId').focus()}}
+function myConvert(x){const t=x.t,it=x.it;const n={nft_id:it?it.nft_id:x.k,issuer:t.issuer,x14:{cur:t.cur,curHex:t.curHex,holders:[{a:W.classicAddress,b:t.bal}]}};WAL.convert(n,{name:x.c?NF.cname(x.c):''},x.mt)}
+document.addEventListener('input',e=>{if(e.target.id==='myId')myQ=e.target.value});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-my]');if(!b)return;const a=b.dataset.my,k=b.dataset.k,find=()=>myList().find(x=>x.k===k);
+ if(a==='wallet')show('wal');else if(a==='ref'){myFor=null;my20.forEach(n=>delete NF.C.offers[n.nft_id]);myDraw()}
+ else if(a==='f'){myFilter=k;myShown=48;myDraw()}else if(a==='more'){myShown+=48;myDraw()}else if(a==='det'){myOpen=myOpen===k?null:k;myDraw()}
+ else if(a==='open'){const x=find();if(x){show('nft');NF.open(x.i,x.n?x.n.nft_id:x.it.nft_id)}}
+ else if(a==='conv'){const x=find();if(x)myConvert(x)}
+ else if(a==='byid'){const q=myQ.trim().toLowerCase(),x=myList().find(x=>x.t&&(x.t.cur.toLowerCase()===q||x.t.curHex.toLowerCase()===q));if(x)myConvert(x);else toast('This wallet does not hold an XLS-14d NFT with that ID')}});
+setInterval(myDraw,1500);
+function show(t){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$('#vNft').hidden=t!=='nft';$('#vWal').hidden=t!=='wal';$('#vMy').hidden=t!=='my';if(t==='my'){myHtml='';myDraw()}if(t==='wal'){draw();if(W&&!info)refresh()}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 load();
 NF.mount($('#vNft'));
