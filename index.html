@@ -382,7 +382,7 @@ function buildNav(){
   if(window.MMX&&MMX.page('dash')) nav.append(navBtn('X:dash','Dashboard','Every page in one place','','#3dff4a'));
   if(window.MMX&&MMX.page('tokens')) nav.append(navBtn('X:tokens','Tokens','BONSAI trade, swap and more','','#3dff4a'));
   if(window.MMX&&MMX.page('gallery')) nav.append(navBtn('X:gallery','MagicMint Gallery','Walk the 3D gallery, park and castle','','#3dff4a'));
-  nav.append(h('XRPL'));nav.append(navBtn('X:nftc','NFT Collections','Live MagicMint NFTs on the XRPL','','#3dff4a'));{const mk=document.createElement('a');mk.href=/github\.io$/.test(location.hostname)?'./xrpl/':'https://thecreator715.github.io/MAGICMINT2026V1/xrpl/';mk.target=/github\.io$/.test(location.hostname)?'_self':'_blank';mk.rel='noopener';mk.textContent='NFT Marketplace ↗';mk.style.cssText='display:block;margin:6px 10px;padding:10px 14px;border-radius:12px;border:1px solid rgba(61,255,74,.4);color:#7dffa0;font-weight:800;text-decoration:none;font-size:13px';nav.append(mk)}
+  nav.append(h('XRPL'));nav.append(navBtn('X:nftc','NFT Marketplace','Buy, sell & browse MagicMint NFTs','','#3dff4a'));
   nav.append(h('Browse'));
   nav.append(navBtn('ALL','All cards','Master list of every slot',ROWS.length,'#3dff4a'));
   nav.append(navBtn('COLL','All collections','Grid or list of every collection',SERIES.length,'#3dff4a'));
@@ -2751,7 +2751,12 @@ const MASTER='https://sologenic.org/profile/magicmint?network=mainnet';
 const API='https://magicmint-stats.aixalpha.workers.dev';
 const PAGE=['nftc','NFT Collections','Live MagicMint NFTs on the XRPL','#3dff4a'];
 const pg0=MMX.page;MMX.page=k=>k==='nftc'?PAGE:pg0(k);
-const r0=MMX.render;MMX.render=(k,o)=>k==='nftc'?mount(o):r0(k,o);
+const MKT=/github\.io$/.test(location.hostname)?'./xrpl/?embed=1':'https://thecreator715.github.io/MAGICMINT2026V1/xrpl/?embed=1';
+function mountMarket(o){o.innerHTML='';const w=document.createElement('div');w.style.cssText='position:relative;width:100%;height:calc(100vh - 40px);min-height:700px;border-radius:18px;overflow:hidden;border:1px solid rgba(61,255,74,.25);background:#050805';
+ const f=document.createElement('iframe');f.src=MKT;f.title='MagicMint NFT Marketplace';f.allow='clipboard-write';f.style.cssText='width:100%;height:100%;border:0;display:block';
+ const fb=document.createElement('div');fb.style.cssText='position:absolute;left:12px;bottom:12px';fb.innerHTML='<a href="'+MKT.replace('?embed=1','')+'" target="_blank" rel="noopener" style="padding:8px 14px;border-radius:99px;background:#3dff4a;color:#031;font-weight:800;text-decoration:none;font-size:12px">Open marketplace full screen ↗</a>';
+ w.append(f,fb);o.append(w)}
+const r0=MMX.render;MMX.render=(k,o)=>k==='nftc'?mountMarket(o):r0(k,o);
 const css=`.nf{--g:#3dff4a;--gd:#7dffa0;--ln:rgba(61,255,74,.28);--pn:linear-gradient(160deg,rgba(18,34,20,.92),rgba(6,12,7,.96));font-family:Manrope,system-ui,sans-serif;color:#eef5ee;padding:8px 0 60px;position:relative}
 .nf .bg{position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(900px 500px at 90% -10%,rgba(242,193,78,.12),transparent 60%),radial-gradient(800px 600px at 0% 0%,rgba(61,255,74,.10),transparent 60%)}
 .nf h1{font:800 clamp(30px,4.4vw,50px)/1 Manrope,sans-serif;letter-spacing:-.02em;margin:18px 0 6px;color:#fff}.nf .sub{color:#9fb7a2;font-size:15px;margin:0 0 18px}
