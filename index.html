@@ -2859,7 +2859,12 @@ function probe(list){return new Promise((ok,no)=>{let done=0,left=list.length,i=
 const CORSOK=['https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://w3s.link/ipfs/','https://nftstorage.link/ipfs/','https://cloudflare-ipfs.com/ipfs/','https://gateway.pinata.cloud/ipfs/'];
 function bcands(u){const c=cands(u),p=(u.match(/^ipfs:\/\/(?:ipfs\/)?(.+)$/)||u.match(/\/ipfs\/(.+)$/)||[])[1];const pre=p?CORSOK.map(g=>g+p):[];return [...new Set([...(/^https?:/.test(u)?[u]:[]),...pre,...c])]}
 const IST={ok:0,bad:0,err:''};
-async function imgData(u,big){if(!u)return null;if(net!=='curl'){if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];let src=await kvGet('src:'+u);if(!src){try{src=await probe(bcands(u));kvSet('src:'+u,src)}catch(e){return null}}if(big)return BIG[u]=src;return IMGC[u]=src}if(/^data:image\//i.test(u))return IMGC[u]=u;if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];
+const KEPT={},KQ=[];let KRUN=0;
+function keep(u,src){if(KEPT[u]||/^data:/.test(u)||!/^https?:/.test(src))return;KEPT[u]=1;KQ.push([u,src]);kpump()}
+function kpump(){while(KRUN<2&&KQ.length){const [u,src]=KQ.shift();KRUN++;keep1(u,src).catch(()=>{}).finally(()=>{KRUN--;kpump()})}}
+async function keep1(u,src){for(const url of [...new Set([src,...bcands(u)])].slice(0,5)){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);const r=await fetch(url,{signal:c.signal,cache:'force-cache',referrerPolicy:'no-referrer'});const b=r.ok&&await r.blob();clearTimeout(t);if(!b||!/^image\//.test(b.type))continue;
+ const d=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});const th=await thumb(d,640);if(th){await kvSet('th:'+u,th);return}}catch(e){}}}
+async function imgData(u,big){if(!u)return null;if(net!=='curl'){if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];let src=await kvGet('src:'+u);if(!src){try{src=await probe(bcands(u));kvSet('src:'+u,src)}catch(e){return null}}if(big)return BIG[u]=src;keep(u,src);return IMGC[u]=src}if(/^data:image\//i.test(u))return IMGC[u]=u;if(big&&BIG[u])return BIG[u];if(!big&&IMGC[u])return IMGC[u];
  if(!big){const c=await kvGet('th:'+u);if(c)return IMGC[u]=c}
  try{const b=await race(cands(u),big);const t=sniff(b);if(!t||t==='video')return null;const full='data:'+t+';base64,'+b;if(big)return BIG[u]=full;const th=await thumb(full,640);if(th){IMGC[u]=th;kvSet('th:'+u,th)}return th}catch(e){return null}}
 async function imgDataOld(u){if(IMGC[u])return IMGC[u];if(!desk||!desk.childProcess)return null;const g=/^ipfs:\/\//.test(u)?'https://ipfs.io/ipfs/'+u.slice(7).replace(/^ipfs\//,''):u;
@@ -3107,7 +3112,7 @@ document.addEventListener('click',e=>{if(!root||!root.contains(e.target))return;
  else if(a==='buy'){e.stopPropagation();e.preventDefault();window.WAL&&WAL.buy(b.dataset.id)}else if(a==='nft'){V.n=b.dataset.id;scrollTo(0,0);draw()}else if(a==='toColl'){V.n=null;draw()}else if(a==='more'){V.shown+=24;draw()}});
 document.addEventListener('input',e=>{if(!root||!root.contains(e.target))return;const k=e.target.dataset.k;if(k==='q'||k==='hq'||k==='pmin'||k==='pmax'){V[k]=e.target.value;V.focus=k;V.shown=24;draw()}});
 document.addEventListener('change',e=>{if(!root||!root.contains(e.target))return;const k=e.target.dataset.k;if(k==='f'||k==='s'){V[k]=e.target.value;draw()}});
-window.NF={siteFill,collections,meta,cname,cstats,img,qImg,open:(i,id)=>{V.c=i+1;V.n=id;V.shown=24;V.tab='items';V.tr={};V.q='';V.f='all';V.pmin='';V.pmax='';scrollTo(0,0);draw()},mount,rpc,detect,offers,C,get net(){return net},get desk(){return desk},askAccess,draw:()=>draw()};
+window.NF={siteFill,loadX14,kvGet,kvSet,collections,meta,cname,cstats,img,qImg,open:(i,id)=>{V.c=i+1;V.n=id;V.shown=24;V.tab='items';V.tr={};V.q='';V.f='all';V.pmin='';V.pmax='';scrollTo(0,0);draw()},mount,rpc,detect,offers,C,get net(){return net},get desk(){return desk},askAccess,draw:()=>draw()};
 })();
 
 
@@ -3320,8 +3325,8 @@ function draw(){const v=$('#vWal');if(!v)return;let h='<h1>Wallet</h1><p class="
   <div class="bal" style="margin-top:12px">${info&&info.bal!=null?fmt(info.bal)+' XRP':'—'}</div><div class="muted">${info&&info.own!=null?'Owner objects: '+info.own+' · reserve '+fmt(1+0.2*info.own)+' XRP':''}${info&&info.err?E(info.err):''}</div>
   <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" data-nx="receive">↓ Receive NFT</button><button class="pill" data-mmw="ref">↻ Refresh</button><button class="pill" data-mmw="copy">Copy address</button><button class="pill" data-mmw="seed">Show seed</button><a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://xrpscan.com/account/${E(W.classicAddress)}">XRPScan ↗</a><button class="pill" data-mmw="out" style="border-color:#ff6a3d;color:#ff9a7a">Remove from device</button></div></div>
   <div class="row2"><div class="box"><div class="sec">SEND XRP</div><input id="wTo" placeholder="Destination r…"><input id="wAmt" placeholder="Amount XRP" style="margin-top:10px"><input id="wTag" placeholder="Destination tag (optional)" style="margin-top:10px"><div style="margin-top:12px"><button class="btn" data-mmw="send">Send</button></div></div>
-  <div class="box"><div class="sec">MY MAGICMINT NFTS (${nfts.length})</div><div class="grid">${nfts.slice(0,60).map(n=>{const m=NF.C.meta[n.NFTokenID]||{};return `<div><i style="background-image:url('${E(m.image||'')}')"></i><span>#${E(n.nft_serial)} · taxon ${E(n.NFTokenTaxon)}</span><div style="display:flex;gap:4px;margin-top:6px"><button class="pill" data-nx="send" data-id="${E(n.NFTokenID)}">Send</button><button class="pill" data-nx="burn" data-id="${E(n.NFTokenID)}">Burn</button></div></div>`}).join('')||'<span class="muted">No NFTs in this wallet yet.</span>'}</div></div></div>`}
- v.innerHTML=h}
+  <div class="box"><div class="sec">MY MAGICMINT NFTS (${nfts.length})</div><div class="grid">${nfts.slice(0,60).map(n=>{const m=NF.C.meta[n.NFTokenID]||{};return `<div><i data-art="${E(n.NFTokenID)}" style="background-size:contain;background-position:center;background-repeat:no-repeat"></i><span data-artn="${E(n.NFTokenID)}">#${E(n.nft_serial)} · taxon ${E(n.NFTokenTaxon)}</span><div style="display:flex;gap:4px;margin-top:6px"><button class="pill" data-nx="send" data-id="${E(n.NFTokenID)}">Send</button><button class="pill" data-nx="burn" data-id="${E(n.NFTokenID)}">Burn</button></div></div>`}).join('')||'<span class="muted">No NFTs in this wallet yet.</span>'}</div></div></div>`}
+ v.innerHTML=h;paintWallet()}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-mmw]');if(!b)return;const a=b.dataset.mmw;
  if(a==='gen'){W=xrpl.Wallet.generate();save(W.seed);confirmBox('SAVE YOUR SEED',[['Address',W.classicAddress],['Seed',W.seed]],()=>{});refresh()}
  else if(a==='imp'){const s=($('#wSeed').value||'').trim();try{W=xrpl.Wallet.fromSeed(s);save(s);refresh()}catch(x){toast('That seed is not valid')}}
@@ -3337,14 +3342,33 @@ let myFor=null,myBusy=false,myErr='',my20=[],my14=[],myFilter='all',myShown=48,m
 const sh=a=>String(a).slice(0,6)+'…'+String(a).slice(-5);
 function curName(h){if(!h||h.length!==40)return h||'';try{return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)))).replace(/\0/g,'')}catch(e){return h}}
 async function pages(method,acc,key){let out=[],marker;for(let i=0;i<20;i++){const r=await NF.rpc(method,{account:acc,limit:400,ledger_index:'validated',...(marker?{marker}:{})});if(r.error){if(r.error==='actNotFound')return out;throw new Error(r.error_message||r.error)}out=out.concat(r[key]||[]);marker=r.marker;if(!marker)break}return out}
-async function myLoad(){if(!W||myBusy)return;const me=W.classicAddress;myBusy=true;myFor=me;myErr='';myDraw();
+const kvSetMine=me=>NF.kvSet('my:'+me,{my20,my14});
+const xTried={};
+function needX14(i){if(xTried[i]||(NF.C.nfts[i]||[]).some(n=>n.x14))return;xTried[i]=1;NF.loadX14(i).then(()=>{if(!(NF.C.nfts[i]||[]).some(n=>n.x14))delete xTried[i];myDraw();paintWallet()}).catch(()=>{delete xTried[i]})}
+/* Wallet tab tiles: same metadata and on-device image cache as everywhere else; paints in place so typed fields are not wiped */
+const artAsked={};
+function paintWallet(){const v=$('#vWal');if(!v||v.hidden)return;v.querySelectorAll('[data-art]').forEach(el=>{const id=el.dataset.art,n=nfts.find(x=>x.NFTokenID===id);if(!n)return;
+ let u='';try{u=decodeURIComponent((n.URI||'').replace(/(..)/g,'%$1'))}catch(e){}let mt=NF.C.meta[id];
+ if(u.startsWith('xls14:')){const [,iss,...cur]=u.split(':');needX14(iss);for(const k in NF.C.nfts){const c=(NF.C.nfts[k]||[]).find(x=>x.x14&&x.issuer===iss&&x.x14.cur===cur.join(':'));if(c){mt=NF.C.meta[c.nft_id];break}}}
+ else if(!mt&&!artAsked[id]){artAsked[id]=1;NF.meta({nft_id:id,uri:n.URI||'',issuer:n.Issuer,nft_serial:n.nft_serial,nft_taxon:n.NFTokenTaxon}).then(paintWallet)}
+ if(!mt)return;if(mt.image)NF.qImg(mt.image,1);const src=NF.img(mt.image);if(src&&el.dataset.src!==src){el.dataset.src=src;el.style.backgroundImage=`url("${src}")`}
+ const t=v.querySelector('[data-artn="'+id+'"]');if(t&&mt.name&&t.textContent!==mt.name)t.textContent=mt.name})}
+setInterval(paintWallet,1000);
+function myArt(me){const want=new Set(my14.filter(t=>!x14Item(t)).map(t=>t.issuer));
+ my20.forEach(n=>{try{const u=decodeURIComponent(n.uri.replace(/(..)/g,'%$1'));if(u.startsWith('xls14:'))want.add(u.split(':')[1])}catch(e){}});
+ want.forEach(needX14)}
+let myOwner=null;
+async function myLoad(){if(!W||myBusy)return;const me=W.classicAddress;myBusy=true;myFor=me;myErr='';
+ if(myOwner!==me){my20=[];my14=[];myOwner=me;const c=await NF.kvGet('my:'+me);if(!W||W.classicAddress!==me){myBusy=false;myFor=null;return}if(c){my20=c.my20||[];my14=c.my14||[];myArt(me)}}
+ myDraw();
  try{const cat=NF.collections(),x14I=new Set(cat.filter(c=>c.taxon==null&&/sologenic/.test(c.link||'')).map(c=>c.iss).concat(V37I));
   const [a,lines]=await Promise.all([pages('account_nfts',me,'account_nfts'),pages('account_lines',me,'lines')]);
   if(!W||W.classicAddress!==me)return;
   my20=a.map(n=>({nft_id:n.NFTokenID,issuer:n.Issuer,owner:me,nft_serial:n.nft_serial,nft_taxon:n.NFTokenTaxon,uri:n.URI||'',flags:n.Flags||0,transfer_fee:n.TransferFee||0}));
   my14=lines.filter(l=>x14I.has(l.account)&&+l.balance>0).map(l=>({issuer:l.account,curHex:l.currency,cur:curName(l.currency),bal:+l.balance}));
   const q=my20.slice();const work=async()=>{while(q.length&&W&&W.classicAddress===me){const n=q.shift();try{if(!NF.C.offers[n.nft_id])await NF.offers(n.nft_id)}catch(e){}}};Promise.all([work(),work(),work(),work()]).then(myDraw);
- }catch(e){myErr=e.message;my20=[];my14=[]}
+ myArt(me);kvSetMine(me);
+ }catch(e){myErr=e.message;if(!my20.length&&!my14.length){my20=[];my14=[]}}
  finally{myBusy=false;if(W&&W.classicAddress!==me)myFor=null;myDraw()}}
 function x14Item(t){for(const k in NF.C.nfts){const n=(NF.C.nfts[k]||[]).find(n=>n.x14&&n.issuer===t.issuer&&n.x14.curHex===t.curHex);if(n)return n}return null}
 function myList(){const cat=NF.collections(),out=[];
@@ -3367,8 +3391,8 @@ function card(x){const mt=x.mt||{};if(x.n&&!x.mt&&!x.n._mq&&!x.uri.startsWith('x
 function myHTML(){let h='<h1>My NFTs</h1><p class="sub">NFTs owned by your connected wallet, with portfolio analytics</p><button class="pill" data-nx="receive" style="margin:0 0 14px">↓ Receive NFT</button>';
  if(!W)return h+'<div class="box"><div class="sec">NO WALLET CONNECTED</div><p class="muted">Create or import a wallet to see the NFTs it owns.</p><button class="btn" data-my="wallet">Open Wallet</button></div>';
  h+=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><span class="mono">${E(W.classicAddress)}</span><button class="pill" data-my="ref">↻ Refresh</button></div>`;
- if(myBusy)return h+'<div class="note">⏳ Reading your wallet from the XRP Ledger…</div>';
- if(myErr)return h+`<div class="note" style="border-color:#ff6a3d">Could not read the wallet: ${E(myErr)}</div>`;
+ if(myBusy&&!my20.length&&!my14.length)return h+'<div class="note">⏳ Reading your wallet from the XRP Ledger…</div>';
+ if(myErr&&!my20.length&&!my14.length)return h+`<div class="note" style="border-color:#ff6a3d">Could not read the wallet: ${E(myErr)}</div>`;
  const all=myList(),inf=all.map(info2),listed=inf.filter(f=>f.listed!=null),fv=inf.reduce((a,f)=>a+(f.floor||0),0),lv=listed.reduce((a,f)=>a+f.listed,0),n14=all.filter(x=>x.t).length,priced=inf.filter(f=>f.floor!=null).length;
  const by={};all.forEach((x,k)=>{const g=by[x.coll]=by[x.coll]||{n:0,v:0,l:0};g.n++;g.v+=inf[k].floor||0;if(inf[k].listed!=null)g.l++});
  const groups=Object.entries(by).sort((a,b)=>b[1].v-a[1].v||b[1].n-a[1].n),stat=(t,v)=>`<div class="box" style="padding:14px 16px"><div class="muted" style="font-size:12px">${t}</div><b style="font-size:22px">${v}</b></div>`;
